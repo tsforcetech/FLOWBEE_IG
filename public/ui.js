@@ -1,3 +1,4 @@
+import { ic } from './icons.js?v=dev';
 // Shared UI helpers: selectors, escaping, styled dialogs (never alert/confirm), toasts, overlay layers.
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,11 +24,11 @@ export function openLayer(el, { onClose, backdrop = true } = {}) {
 }
 
 // ---- confirm / info dialog ----
-export function ask({ title, text = '', ok = 'OK', cancel = 'Cancel', danger = false, icon = danger ? '!' : '?' }) {
+export function ask({ title, text = '', ok = 'OK', cancel = 'Cancel', danger = false, icon = danger ? 'alert' : 'info' }) {
   return new Promise((resolve) => {
     const d = $('#dialog'), box = $('.dlg', d), okB = $('#dlg-ok'), noB = $('#dlg-cancel');
     box.classList.toggle('danger', danger);
-    $('#dlg-ico').textContent = icon; $('#dlg-title').textContent = title; $('#dlg-text').textContent = text;
+    $('#dlg-ico').innerHTML = ic(icon, 22); $('#dlg-title').textContent = title; $('#dlg-text').textContent = text;
     okB.textContent = ok; okB.className = 'btn ' + (danger ? 'danger' : 'primary');
     noB.textContent = cancel; noB.classList.toggle('hidden', !cancel);
     d.classList.remove('hidden'); okB.focus();
@@ -42,6 +43,6 @@ export function ask({ title, text = '', ok = 'OK', cancel = 'Cancel', danger = f
 // ---- toast ----
 export function toast(msg, type = 'success') {
   const t = document.createElement('div');
-  t.className = 'toast ' + type; t.innerHTML = `<i>${type === 'error' ? '!' : type === 'info' ? 'i' : '✓'}</i><span>${esc(msg)}</span>`;
+  t.className = 'toast ' + type; t.innerHTML = `<i>${ic(type === 'error' ? 'alert' : type === 'info' ? 'info' : 'check', 16)}</i><span>${esc(msg)}</span>`;
   $('#toasts').append(t); setTimeout(() => t.remove(), 3500);
 }

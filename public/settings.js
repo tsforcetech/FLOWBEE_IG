@@ -1,15 +1,16 @@
-import { $, $$, esc, ask, toast, openLayer, initials, fmt } from './ui.js?v=dev';
+import { $, $$, esc, ask, toast, initials, fmt } from './ui.js?v=dev';
 import { ctx } from './state.js?v=dev';
 import { openPlans } from './plans.js?v=dev';
+import { ic } from './icons.js?v=dev';
 
 const SECTIONS = [
-  { id: 'profile', label: 'Profile', icon: '👤', words: 'name email account workspace sign out' },
-  { id: 'billing', label: 'Billing', icon: '🧾', words: 'plan upgrade subscription invoice usage' },
-  { id: 'payments', label: 'Payments', icon: '💳', words: 'stripe checkout pay sell' },
-  { id: 'connected', label: 'Connected tools', icon: '🔌', words: 'instagram facebook whatsapp connect disconnect accounts meta' },
-  { id: 'integrations', label: 'Integrations', icon: '🧩', words: 'zapier sheets webhook slack api' },
-  { id: 'notifications', label: 'Notification', icon: '🔔', words: 'email alerts failed summary' },
-  { id: 'security', label: 'Security', icon: '🛡️', words: 'devices sessions sign out password' },
+  { id: 'profile', label: 'Profile', icon: 'user', words: 'name email account workspace sign out' },
+  { id: 'billing', label: 'Billing', icon: 'file', words: 'plan upgrade subscription invoice usage' },
+  { id: 'payments', label: 'Payments', icon: 'card', words: 'stripe checkout pay sell' },
+  { id: 'connected', label: 'Connected tools', icon: 'plug', words: 'instagram facebook whatsapp connect disconnect accounts meta' },
+  { id: 'integrations', label: 'Integrations', icon: 'grid', words: 'zapier sheets webhook slack api' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', words: 'email alerts failed summary' },
+  { id: 'security', label: 'Security', icon: 'shield', words: 'devices sessions sign out password' },
 ];
 const NOTIFY = [
   ['failed', 'Failed DMs', 'Email me when a DM could not be delivered'],
@@ -20,10 +21,10 @@ const NOTIFY = [
 const NOTIFY_DEFAULT = { failed: true, connection: true, weekly: false, product: true };
 const SITE = 'https://flowbee.io';
 
-let layer, current = 'profile';
+let current = 'profile';
 
 const card = (title, body, extra = '') => `<div class="scard ${extra}">${title ? `<div class="scard-h">${title}</div>` : ''}<div class="scard-b">${body}</div></div>`;
-const row = (icon, title, sub, action) => `<div class="trow"><div class="tico">${icon}</div><div class="tinfo"><b>${title}</b><small>${sub}</small></div><div class="tact">${action}</div></div>`;
+const row = (icon, title, sub, action, cls = '') => `<div class="trow"><div class="tico ${cls}">${icon}</div><div class="tinfo"><b>${title}</b><small>${sub}</small></div><div class="tact">${action}</div></div>`;
 
 function deviceInfo() {
   const ua = navigator.userAgent;
@@ -52,26 +53,26 @@ const VIEWS = {
   },
   payments() {
     return `<h1>Payments</h1>` + card('Accept payments in DMs', `<p class="muted">Send a payment link inside an automated DM and get paid by Stripe. We are building this next.</p>`
-      + row('<span class="chip-ico stripe">S</span>', 'Stripe', 'Cards, UPI and wallets', '<span class="pill soon">Coming soon</span>'), 'tight');
+      + row(ic('stripe', 20), 'Stripe', 'Cards, UPI and wallets', '<span class="pill soon">Coming soon</span>', 'stripe'), 'tight');
   },
   connected() {
     const acc = ctx.accounts[0];
     const ig = acc
-      ? row('<span class="chip-ico ig">📸</span>', `@${esc(acc.username)} <span class="pill ok">Connected</span>`, 'Used for AutoDM · comments, stories, lives and DMs', '<button class="btn danger-o" id="s-disconnect">Disconnect</button>')
-      : row('<span class="chip-ico ig">📸</span>', 'Instagram', 'For AutoDM and your posts', '<button class="btn primary" id="s-connect">Connect</button>');
+      ? row(ic('instagram', 20), `@${esc(acc.username)} <span class="pill ok">Connected</span>`, 'Used for AutoDM · comments, stories, lives and DMs', '<button class="btn danger-o" id="s-disconnect">Disconnect</button>', 'ig')
+      : row(ic('instagram', 20), 'Instagram', 'For AutoDM and your posts', '<button class="btn primary" id="s-connect">Connect</button>', 'ig');
     return `<h1>Connected tools</h1>` + card('Your accounts', `<p class="muted">The accounts flowbee.io uses to send and receive messages.</p>
       <div class="sub-h">${acc ? 'Connected' : 'Nothing connected yet'}</div>
       ${ig}
-      ${row('<span class="chip-ico fb">f</span>', 'Facebook Page', 'Messenger automation', '<span class="pill soon">Coming soon</span>')}
-      ${row('<span class="chip-ico wa">✆</span>', 'WhatsApp Business', 'Official API, click-to-chat flows', `<a class="btn" href="${SITE}" target="_blank" rel="noopener">Open flowbee.io</a>`)}`, 'tight');
+      ${row(ic('facebook', 20), 'Facebook Page', 'Messenger automation', '<span class="pill soon">Coming soon</span>', 'fb')}
+      ${row(ic('whatsapp', 20), 'WhatsApp Business', 'Official API, click-to-chat flows', `<a class="btn sm" href="${SITE}" target="_blank" rel="noopener">Open flowbee.io</a>`, 'wa')}`, 'tight');
   },
   integrations() {
-    const locked = [['Zapier', 'Connect flowbee.io to 500+ apps', '⚡'], ['Google Sheets', 'Send every new lead to a sheet', '📊'], ['Webhooks', 'Post events to your own server', '🔗'], ['Slack', 'Get alerts in your workspace', '💬']];
-    return `<h1>Integrations</h1>` + card('Marketing integrations', locked.map(([t, s, i]) => row(`<span class="chip-ico">${i}</span>`, t, s, '<button class="btn" data-unlock>🔒 Unlock</button>')).join(''), 'tight');
+    const locked = [['Zapier', 'Connect flowbee.io to 500+ apps', 'zap'], ['Google Sheets', 'Send every new lead to a sheet', 'grid'], ['Webhooks', 'Post events to your own server', 'link'], ['Slack', 'Get alerts in your workspace', 'comments']];
+    return `<h1>Integrations</h1>` + card('Marketing integrations', locked.map(([t, s, i]) => row(ic(i, 20), t, s, `<button class="btn sm" data-unlock>${ic('lock', 14)} Unlock</button>`)).join(''), 'tight');
   },
   notifications() {
     const n = { ...NOTIFY_DEFAULT, ...(ctx.prefs.notify || {}) };
-    return `<h1>Notification</h1>` + card(`<span>Notify me about</span><span class="colh">Email</span>`, NOTIFY.map(([k, t, s]) => `
+    return `<h1>Notifications</h1>` + card(`<span>Notify me about</span><span class="colh">Email</span>`, NOTIFY.map(([k, t, s]) => `
       <label class="nrow"><div><b>${t}</b><small>${s}</small></div><input type="checkbox" class="chk" data-n="${k}" ${n[k] ? 'checked' : ''}></label>`).join(''), 'tight hdr-split')
       + `<p class="small muted">Your choices are saved to your account. Email delivery is being set up, so alerts will start arriving once it is live.</p>`;
   },
@@ -79,7 +80,7 @@ const VIEWS = {
     const u = ctx.user || {};
     return `<h1>Security</h1>` + card('Your devices', `
       <p class="muted">Everywhere you are signed in right now.</p>
-      <div class="dev"><div class="tico">💻</div><div class="tinfo"><b>${esc(deviceInfo())} <span class="pill ok">This device</span></b>
+      <div class="dev"><div class="tico">${ic('laptop', 20)}</div><div class="tinfo"><b>${esc(deviceInfo())} <span class="pill ok">This device</span></b>
         <small>${u.lastSignIn ? 'Signed in ' + esc(fmt(u.lastSignIn)) : 'Signed in now'}</small></div></div>
       <button class="btn danger-o" id="s-revoke">Sign out of all devices</button>
       <p class="small muted">Ends every session, including this one and any you cannot see here. You will sign in again afterwards.</p>`);
@@ -110,27 +111,15 @@ function bind() {
 }
 
 export function renderSettings() {
-  if (!layer) return;
-  const q = $('#settings-search').value.trim().toLowerCase();
+  const q = ($('#settings-search')?.value || '').trim().toLowerCase();
   const shown = SECTIONS.filter((s) => !q || (s.label + ' ' + s.words).toLowerCase().includes(q));
-  $('#settings-nav').innerHTML = shown.map((s) => `<a href="#settings/${s.id}" class="${s.id === current ? 'on' : ''}"><i>${s.icon}</i>${s.label}</a>`).join('') || '<p class="muted small pad">No settings match.</p>';
+  $('#settings-nav').innerHTML = shown.map((s) => `<a href="#settings/${s.id}" class="${s.id === current ? 'on' : ''}">${ic(s.icon, 18)}${s.label}</a>`).join('') || '<p class="muted small pad">No settings match.</p>';
   $('#settings-content').innerHTML = (VIEWS[current] || VIEWS.profile)();
   bind();
 }
-
-export function openSettings(section = 'profile') {
-  current = VIEWS[section] ? section : 'profile';
-  if (!layer) {
-    $('#settings-search').value = '';
-    layer = openLayer($('#settings'), { backdrop: false, onClose: () => { layer = null; location.hash = ctx.returnHash || '#home'; } });
-  }
-  renderSettings();
-}
-export const settingsOpen = () => !!layer;
-export function closeSettings() { layer?.close(); }
+export function showSettings(section = 'profile') { current = VIEWS[section] ? section : 'profile'; renderSettings(); }
 
 export function initSettings() {
-  $('#settings-close').onclick = closeSettings;
   $('#settings-search').addEventListener('input', renderSettings);
   $('#settings-search').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;

@@ -8,60 +8,85 @@
 <link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
+
+<!-- ============ Sign in ============ -->
 <div id="login" class="login hidden">
-  <div class="login-card">
-    <img class="logo-img big" src="assets/logo.png" alt="flowbee.io">
-    <h2>The Instagram <span class="green">DM</span> Growth Engine.</h2>
-    <p class="muted">Turn comments, stories and DMs into automatic conversations. Reply instantly, on the official API.</p>
-    <button class="btn primary big" id="btn-signin">Continue with Google</button>
-  </div>
+  <section class="login-art">
+    <img class="logo-img" src="assets/logo.png" alt="flowbee.io">
+    <div class="login-copy">
+      <p class="eyebrow">Instagram DM Automation</p>
+      <h1>Turn every comment into a conversation.</h1>
+      <ul class="bullets">
+        <li><i data-i="zap"></i><div><b>Reply in seconds</b><span>Comments, story replies, lives and DMs trigger your message instantly.</span></div></li>
+        <li><i data-i="users"></i><div><b>Capture every lead</b><span>Everyone who engages lands in your contacts, ready to export.</span></div></li>
+        <li><i data-i="shield"></i><div><b>Built on the official API</b><span>Safe for your account and compliant with Meta’s rules.</span></div></li>
+      </ul>
+    </div>
+  </section>
+  <section class="login-pane">
+    <div class="login-card">
+      <h2>Welcome back</h2>
+      <p class="muted">Sign in to manage your automations.</p>
+      <button class="btn google" id="btn-signin" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <p class="legal">By continuing you agree to the Terms and Privacy Policy.</p>
+    </div>
+  </section>
 </div>
 
+<!-- ============ App ============ -->
 <div id="app" class="app hidden">
-  <aside class="side">
-    <img class="logo-img" src="assets/logo-yellow-flat.png" alt="flowbee.io">
-    <button class="search" id="btn-search" type="button"><span>🔍</span> Search <kbd>⌘K</kbd></button>
-    <nav id="side-nav">
-      <a href="#home" data-side="home"><i>🏠</i> Home</a>
-      <a href="#automations" data-side="autodm"><i>💬</i> AutoDM</a>
-      <a href="#posts" data-side="posts"><i>🎞️</i> Posts &amp; Reels</a>
-      <a href="#leads" data-side="leads"><i>👥</i> Leads</a>
-      <div class="side-label">Coming soon</div>
-      <button class="soon-item" data-soon="inbox"><i>📥</i> Inbox <small>Soon</small></button>
-      <button class="soon-item" data-soon="comments"><i>🗨️</i> Comments <small>Soon</small></button>
-      <button class="soon-item" data-soon="scheduler"><i>🗓️</i> Scheduler <small>Soon</small></button>
-      <button class="soon-item" data-soon="audit"><i>📊</i> Audit report <small>Soon</small></button>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="flowbee.io home"><img class="logo-img" src="assets/logo.png" alt="flowbee.io"></a>
+    <nav class="topnav" id="topnav" aria-label="Main">
+      <a href="#home" data-nav="home"><i data-i="home"></i><span>Home</span></a>
+      <a href="#automations" data-nav="autodm"><i data-i="message"></i><span>AutoDM</span></a>
+      <a href="#posts" data-nav="posts"><i data-i="film"></i><span>Posts &amp; Reels</span></a>
+      <a href="#leads" data-nav="leads"><i data-i="users"></i><span>Leads</span></a>
+      <div class="menu-wrap">
+        <button class="navbtn" id="btn-more" type="button" aria-haspopup="true"><span>More</span><i data-i="down" data-s="16"></i></button>
+        <div class="menu" id="more-menu" role="menu">
+          <div class="menu-h">Coming soon</div>
+          <button role="menuitem" data-soon="inbox"><i data-i="inbox"></i><div><b>Inbox</b><span>Every conversation in one place</span></div></button>
+          <button role="menuitem" data-soon="comments"><i data-i="comments"></i><div><b>Comments</b><span>Reply, hide and manage</span></div></button>
+          <button role="menuitem" data-soon="scheduler"><i data-i="calendar"></i><div><b>Scheduler</b><span>Plan and publish content</span></div></button>
+          <button role="menuitem" data-soon="audit"><i data-i="chart"></i><div><b>Audit report</b><span>Account health and insights</span></div></button>
+        </div>
+      </div>
     </nav>
-    <div class="side-foot">
-      <button class="upgrade" id="btn-upgrade" type="button">Upgrade to Pro <span>↑</span></button>
-      <button class="user" id="user-card" type="button"></button>
-      <div id="mode-badge" class="badge"></div>
+    <div class="top-right">
+      <button class="searchbtn" id="btn-search" type="button"><i data-i="search"></i><span>Search</span><kbd>⌘K</kbd></button>
+      <button class="plan-chip" id="btn-upgrade" type="button"><i data-i="sparkle" data-s="15"></i><span>Free plan</span><b>Upgrade</b></button>
+      <div class="menu-wrap">
+        <button class="avatar-btn" id="user-card" type="button" aria-haspopup="true" aria-label="Account menu"></button>
+        <div class="menu right" id="user-menu" role="menu"></div>
+      </div>
     </div>
-  </aside>
+  </header>
 
-  <main class="panel" id="main">
+  <main class="page" id="main">
     <section id="view-home"></section>
 
     <section id="view-autodm" class="hidden">
-      <header class="top"><h1>AutoDM</h1><button class="btn primary" id="btn-new">＋ Create Automation</button></header>
-      <div id="connect-card" class="connect"></div>
-      <div class="pills" id="main-tabs">
-        <a href="#automations" data-tab="automations">💬 Automations</a>
-        <a href="#activity" data-tab="activity">🕑 Activity</a>
-        <a href="#settings/connected">⚙️ Settings</a>
+      <div class="page-h">
+        <div><h1>AutoDM</h1><p class="muted">Reply automatically when people comment, reply to your story, go live or message you.</p></div>
+        <button class="btn primary" id="btn-new"><i data-i="plus"></i> Create automation</button>
+      </div>
+      <div id="connect-card"></div>
+      <div class="tabs" id="main-tabs">
+        <a href="#automations" data-tab="automations">Automations</a>
+        <a href="#activity" data-tab="activity">Activity</a>
       </div>
       <section id="view-automations">
-        <div class="stats" id="stats"></div>
-        <div class="card box">
-          <h2>Jump right in and automate your Instagram</h2>
-          <div class="subtabs" id="subtabs">
-            <button data-t="comment">Posts/Reels</button>
-            <button data-t="story">Stories</button>
-            <button data-t="live">IG Live</button>
-            <button data-t="dm">DMs</button>
-          </div>
-          <div id="tab-body"></div>
+        <div class="seg-control" id="subtabs">
+          <button data-t="comment"><i data-i="film" data-s="16"></i>Posts &amp; Reels</button>
+          <button data-t="story"><i data-i="story" data-s="16"></i>Stories</button>
+          <button data-t="live"><i data-i="live" data-s="16"></i>IG Live</button>
+          <button data-t="dm"><i data-i="mail" data-s="16"></i>DMs</button>
         </div>
+        <div id="tab-body"></div>
       </section>
       <section id="view-activity" class="hidden">
         <div class="card table-wrap"><table id="log-table"></table></div>
@@ -70,24 +95,35 @@
 
     <section id="view-posts" class="hidden"></section>
     <section id="view-leads" class="hidden"></section>
+
+    <section id="view-settings" class="hidden">
+      <div class="page-h"><div><h1>Settings</h1><p class="muted">Manage your account, connections and preferences.</p></div></div>
+      <div class="settings-grid">
+        <aside class="scard settings-side">
+          <label class="field-search"><i data-i="search" data-s="16"></i><input id="settings-search" placeholder="Search settings" autocomplete="off"></label>
+          <nav id="settings-nav" class="settings-nav"></nav>
+        </aside>
+        <div id="settings-content" class="settings-content"></div>
+      </div>
+    </section>
   </main>
 </div>
 
-<!-- Create / edit automation -->
+<!-- ============ Create automation ============ -->
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="sheet">
     <div class="sheet-form">
-      <div class="sheet-head"><h2 id="modal-title">New automation</h2><button type="button" class="x" id="btn-close" aria-label="Close">✕</button></div>
+      <div class="sheet-head"><h2 id="modal-title">New automation</h2><button type="button" class="icon-btn" id="btn-close" aria-label="Close"><i data-i="x"></i></button></div>
       <form id="form">
         <label>Name<input name="name" required maxlength="60" placeholder="Free guide giveaway"></label>
-        <label>Trigger
-          <div class="seg" id="seg-trigger">
-            <button type="button" data-v="comment">💬 Post/Reel comment</button>
-            <button type="button" data-v="story">📸 Story reply</button>
-            <button type="button" data-v="live">🔴 IG Live comment</button>
-            <button type="button" data-v="dm">✉️ Incoming DM</button>
+        <div class="field"><span class="lbl">Trigger</span>
+          <div class="seg-grid" id="seg-trigger">
+            <button type="button" data-v="comment"><i data-i="film" data-s="16"></i>Post / Reel comment</button>
+            <button type="button" data-v="story"><i data-i="story" data-s="16"></i>Story reply</button>
+            <button type="button" data-v="live"><i data-i="live" data-s="16"></i>IG Live comment</button>
+            <button type="button" data-v="dm"><i data-i="mail" data-s="16"></i>Incoming DM</button>
           </div>
-        </label>
+        </div>
         <div id="media-field" class="field">
           <span class="lbl">Post / Reel</span>
           <input type="hidden" name="mediaId">
@@ -100,21 +136,22 @@
           <select name="matchType"><option value="contains">Contains the word</option><option value="exact">Exact match only</option></select>
         </label>
         <label>DM message <span class="muted">use {{name}} for their username</span>
-          <textarea name="dmMessage" rows="4" required maxlength="1000">Hey {{name}}! 👋 Thanks for your interest — here's the link you asked for:</textarea>
+          <textarea name="dmMessage" rows="4" required maxlength="1000">Hey {{name}}! Thanks for your interest — here's the link you asked for:</textarea>
         </label>
-        <label>Buttons <span class="muted">(optional, max 3 · one per line: Title | https://link · title max 20 chars)</span>
+        <label>Buttons <span class="muted">(optional, max 3 · one per line: Title | https://link)</span>
           <textarea name="buttons" rows="3" placeholder="Get the guide | https://example.com/guide&#10;Join community | https://example.com/join"></textarea>
         </label>
         <label id="reply-field">Public comment replies <span class="muted">(one per line, picked at random)</span>
-          <textarea name="publicReplies" rows="2" placeholder="Check your DMs! 📩&#10;Sent you a message 🙌"></textarea>
+          <textarea name="publicReplies" rows="2" placeholder="Check your DMs!&#10;Sent you a message"></textarea>
         </label>
-        <div class="row end">
+        <div class="sheet-foot">
           <button type="button" class="btn" id="btn-cancel">Cancel</button>
           <button class="btn primary" type="submit">Save &amp; turn on</button>
         </div>
       </form>
     </div>
     <div class="sheet-preview">
+      <p class="eyebrow center">Live preview</p>
       <div class="phone">
         <div class="phone-top"><span class="avatar"></span><b id="pv-user">your_account</b></div>
         <div class="chat">
@@ -123,43 +160,24 @@
           <div class="pv-btns" id="pv-btns"></div>
         </div>
       </div>
-      <p class="muted center">Live preview</p>
     </div>
   </div>
 </div>
 
-<!-- Post / reel picker + preview -->
 <div id="picker" class="modal hidden" role="dialog" aria-modal="true" aria-label="Choose a post or reel"><div class="big-sheet" id="picker-sheet"></div></div>
 <div id="post-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Post preview"><div class="big-sheet pp" id="pp-sheet"></div></div>
-
-<!-- Settings (full screen) -->
-<div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Settings">
-  <header class="ov-top">
-    <h2>Settings</h2>
-    <label class="ov-search"><span>🔍</span><input id="settings-search" placeholder="Search settings" autocomplete="off"><kbd>⌘K</kbd></label>
-    <button class="x" id="settings-close" aria-label="Close settings">✕</button>
-  </header>
-  <div class="ov-body">
-    <nav id="settings-nav" class="ov-nav"></nav>
-    <div class="ov-main"><div id="settings-content" class="ov-col"></div></div>
-  </div>
-</div>
-
-<!-- Plans -->
 <div id="plans" class="modal hidden" role="dialog" aria-modal="true" aria-label="Plans"><div class="big-sheet plans-sheet" id="plans-sheet"></div></div>
 
-<!-- Command palette -->
 <div id="palette" class="modal hidden pal-wrap" role="dialog" aria-modal="true" aria-label="Search">
-  <div class="palette"><input id="pal-input" placeholder="Search pages and actions…" autocomplete="off"><ul id="pal-list"></ul></div>
+  <div class="palette"><div class="pal-in"><i data-i="search"></i><input id="pal-input" placeholder="Search pages and actions…" autocomplete="off"></div><ul id="pal-list"></ul></div>
 </div>
 
-<!-- Confirm / info dialog -->
 <div id="dialog" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title">
   <div class="dlg">
-    <div class="dlg-ico" id="dlg-ico">!</div>
+    <div class="dlg-ico" id="dlg-ico"></div>
     <h3 id="dlg-title"></h3>
     <p id="dlg-text"></p>
-    <div class="row end"><button type="button" class="btn" id="dlg-cancel">Cancel</button><button type="button" class="btn primary" id="dlg-ok">OK</button></div>
+    <div class="dlg-actions"><button type="button" class="btn" id="dlg-cancel">Cancel</button><button type="button" class="btn primary" id="dlg-ok">OK</button></div>
   </div>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>

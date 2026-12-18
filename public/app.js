@@ -2,7 +2,8 @@ import { firebaseConfig } from './firebase-config.js?v=dev';
 import { ctx } from './state.js?v=dev';
 import { $, $$, esc, ask, toast, openLayer, initials, fmt } from './ui.js?v=dev';
 import { openPlans } from './plans.js?v=dev';
-import { initSettings, openSettings, closeSettings, renderSettings, settingsOpen } from './settings.js?v=dev';
+import { initSettings, showSettings, renderSettings } from './settings.js?v=dev';
+import { ic, hex, hydrate } from './icons.js?v=dev';
 import { initPalette } from './palette.js?v=dev';
 
 // ---------------- Data layer: Firebase, or demo (localStorage) ----------------
@@ -103,74 +104,76 @@ const SOON = {
 
 // ---------------- Constants ----------------
 const TRIGGERS = {
-  comment: { label: '💬 Comment', title: 'Turn your posts and reels into conversations', text: 'Automatically DM everyone who comments a keyword on your content and build real connections effortlessly.' },
-  story: { label: '📸 Story reply', title: 'Never leave a story reply on read', text: 'Send an instant DM when someone replies to your story.' },
-  live: { label: '🔴 IG Live', title: 'Capture leads while you are live', text: 'DM viewers who comment a keyword during your Instagram Live. Replies work only while the broadcast is running.' },
-  dm: { label: '✉️ Incoming DM', title: 'Answer DMs automatically', text: 'Reply instantly when someone messages you a keyword.' },
+  comment: { label: 'Comment', icon: 'film', when: 'Someone comments on a post or reel', title: 'Turn your posts and reels into conversations', text: 'Automatically DM everyone who comments a keyword on your content and build real connections effortlessly.' },
+  story: { label: 'Story reply', icon: 'story', when: 'Someone replies to your story', title: 'Never leave a story reply on read', text: 'Send an instant DM when someone replies to your story.' },
+  live: { label: 'IG Live', icon: 'live', when: 'Someone comments on your Live', title: 'Capture leads while you are live', text: 'DM viewers who comment a keyword during your Instagram Live. Replies work only while the broadcast is running.' },
+  dm: { label: 'Incoming DM', icon: 'mail', when: 'Someone messages you', title: 'Answer DMs automatically', text: 'Reply instantly when someone messages you a keyword.' },
 };
-const ART = `<svg viewBox="0 0 466 266" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#FFC931"/><stop offset="1" stop-color="#FF8A00"/></linearGradient></defs>
-<rect width="466" height="266" fill="url(#g)"/><rect x="150" y="20" width="166" height="260" rx="22" fill="#111"/><rect x="158" y="32" width="150" height="240" rx="14" fill="#fff"/>
-<rect x="172" y="52" width="80" height="26" rx="13" fill="#EFEFEF"/><rect x="214" y="90" width="82" height="40" rx="14" fill="#FFC931"/><rect x="214" y="138" width="82" height="22" rx="11" fill="#fff" stroke="#111" stroke-width="2"/>
-<circle cx="140" cy="190" r="38" fill="#fff"/><path d="M122 182a18 16 0 1 1 8 14l-10 6 3-10a16 16 0 0 1-1-10z" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/></svg>`;
+const tone = { comment: '', story: 'rose', live: 'rose', dm: 'blue' };
+const trigChip = (t) => `<span class="who-cell" style="gap:6px">${ic(TRIGGERS[t]?.icon || 'message', 15)}${esc(TRIGGERS[t]?.label || t)}</span>`;
+const emptyArt = (icon) => `<div class="art"><span class="hex">${ic(icon, 40)}</span></div>`;
 
 let subtab = 'comment', trigger = 'comment', leadsTab = 'segments', leadSeg = 'all';
 const leadQuery = { q: '', sort: 'recent' };
 
 // ---------------- Routing ----------------
 const parts = () => location.hash.slice(1).split('/');
-const page = () => { const p = parts()[0]; return ['home', 'leads', 'posts', 'automations', 'activity'].includes(p) ? p : p === 'settings' ? 'settings' : 'home'; };
+const page = () => { const p = parts()[0]; return ['home', 'leads', 'posts', 'automations', 'activity', 'settings'].includes(p) ? p : 'home'; };
+const closeMenus = () => $$('.menu.open').forEach((m) => m.classList.remove('open'));
 
 function route() {
-  const [p, sec] = parts();
-  if (p === 'settings') { if (!ctx.returnHash) ctx.returnHash = '#home'; openSettings(sec || 'profile'); return; }
-  if (settingsOpen()) closeSettings();
-  ctx.returnHash = '#' + page();
+  closeMenus();
   const v = page(), autodm = v === 'automations' || v === 'activity';
-  ['home', 'leads', 'posts', 'autodm'].forEach((n) => $('#view-' + n).classList.toggle('hidden', n !== (autodm ? 'autodm' : v)));
+  ['home', 'leads', 'posts', 'autodm', 'settings'].forEach((n) => $('#view-' + n).classList.toggle('hidden', n !== (autodm ? 'autodm' : v)));
   $('#view-automations').classList.toggle('hidden', v !== 'automations');
   $('#view-activity').classList.toggle('hidden', v !== 'activity');
   $$('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === v));
-  $$('[data-side]').forEach((a) => a.classList.toggle('on', a.dataset.side === (autodm ? 'autodm' : v)));
-  document.title = ({ home: 'Home', leads: 'Leads', posts: 'Posts & Reels', automations: 'AutoDM', activity: 'Activity' }[v]) + ' · flowbee.io';
+  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === (autodm ? 'autodm' : v)));
+  document.title = ({ home: 'Home', leads: 'Leads', posts: 'Posts & Reels', automations: 'AutoDM', activity: 'Activity', settings: 'Settings' }[v]) + ' · flowbee.io';
+  if (v === 'settings') showSettings(parts()[1] || 'profile');
   if (v === 'posts') loadMedia();
-  $('#main').scrollTo?.(0, 0);
+  window.scrollTo(0, 0);
 }
 
 // ---------------- Home ----------------
+const statTiles = () => {
+  const sum = (k) => ctx.automations.reduce((n, a) => n + (a.stats?.[k] || 0), 0), trig = sum('triggered'), sent = sum('sent');
+  return [
+    ['zap', '', ctx.automations.filter((a) => a.enabled).length, 'Active automations'],
+    ['mail', 'blue', sent, 'DMs sent'],
+    ['check', 'green', trig ? Math.round((sent / trig) * 100) + '%' : '–', 'Delivery rate'],
+    ['users', 'rose', contacts('all').length, 'Leads captured'],
+  ].map(([i, t, n, l]) => `<div class="card stat">${hex(i, t)}<div><b>${n}</b><span>${l}</span></div></div>`).join('');
+};
+const timeAgo = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'Just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+
 function renderHome() {
   const h = new Date().getHours(), part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
   const first = String(ctx.user?.name || '').split(' ')[0];
   const steps = [
-    { done: ctx.accounts.length > 0, t: 'Connect your Instagram account', s: 'Link a professional account so we can send DMs for you.', cta: 'Connect', run: 'connect' },
-    { done: ctx.automations.length > 0, t: 'Create your first automation', s: 'Pick a trigger, a keyword and the message to send.', cta: 'Create', run: 'create' },
-    { done: ctx.logs.length > 0, t: 'Test it from another account', s: 'Comment your keyword on a post and watch the DM land.', cta: 'View activity', run: 'activity' },
+    { done: ctx.accounts.length > 0, t: 'Connect Instagram', s: 'Link a professional account so we can send DMs for you.', cta: 'Connect', run: 'connect' },
+    { done: ctx.automations.length > 0, t: 'Create an automation', s: 'Pick a trigger, a keyword and the message to send.', cta: 'Create', run: 'create' },
+    { done: ctx.logs.length > 0, t: 'Test it live', s: 'Comment your keyword from another account and watch the DM land.', cta: 'View activity', run: 'activity' },
   ];
   const done = steps.filter((s) => s.done).length;
-  const sum = (k) => ctx.automations.reduce((n, a) => n + (a.stats?.[k] || 0), 0), trig = sum('triggered'), sent = sum('sent');
-  const acc = ctx.accounts[0];
+  const recent = ctx.logs.slice(0, 5), top = [...ctx.automations].sort((a, b) => (b.stats?.sent || 0) - (a.stats?.sent || 0)).slice(0, 4);
   $('#view-home').innerHTML = `
-    <div class="home-grid">
-      <div class="home-main">
-        <p class="greet">${part === 'morning' ? '🌤️' : part === 'afternoon' ? '☀️' : '🌙'} Good ${part}${first ? ', ' + esc(first) : ''}</p>
-        <h1 class="hero-h">What should we <em>focus</em> on today?</h1>
-        <div class="quick">
-          <button class="chip-btn" data-go="create">＋ Create automation</button>
-          <button class="chip-btn" data-go="leads">👥 View leads</button>
-          <button class="chip-btn" data-go="activity">🕑 See activity</button>
-        </div>
-        <div class="stats">${[[ctx.automations.filter((a) => a.enabled).length, 'Active automations'], [trig, 'Triggered'], [trig ? Math.round((sent / trig) * 100) + '%' : '–', 'Delivered']]
-          .map(([n, l]) => `<div class="card stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
-        <div class="card box">
-          <div class="steps-h"><h2>Get started</h2><span class="muted">${done} of ${steps.length} done</span></div>
-          <div class="bar"><i style="width:${(done / steps.length) * 100}%"></i></div>
-          ${steps.map((s) => `<div class="step ${s.done ? 'done' : ''}"><div class="tick">${s.done ? '✓' : ''}</div><div><b>${s.t}</b><small>${s.s}</small></div>
-            ${s.done ? '<span class="pill ok">Done</span>' : `<button class="btn" data-step="${s.run}">${s.cta}</button>`}</div>`).join('')}
-        </div>
-      </div>
-      <aside class="home-rail">
-        <button class="card rail-card" data-go="connected"><span class="chip-ico ig">📸</span><div><b>Connected tools</b><small>${acc ? '@' + esc(acc.username) : 'Nothing connected yet'}</small></div><i>›</i></button>
-        <div class="card rail-card plan-card"><span class="dot-ok"></span><div><b>Free plan</b><small>Upgrade for unlimited automations</small></div><button class="btn primary" data-go="upgrade">Upgrade ↗</button></div>
-      </aside>
+    <div class="hero">
+      <div><p class="eyebrow">Good ${part}${first ? ', ' + esc(first) : ''}</p><h1>What should we automate today?</h1>
+        <p>${done === steps.length ? 'You are all set up. Keep your automations running.' : `${done} of ${steps.length} setup steps done.`}</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" data-go="create">${ic('plus', 16)} Create automation</button><button class="btn" data-go="leads">${ic('users', 16)} View leads</button></div>
+    </div>
+    <div class="stats">${statTiles()}</div>
+    ${done < steps.length ? `<h2 style="margin-bottom:12px">Get started</h2><div class="steps">${steps.map((s, i) => `
+      <div class="step ${s.done ? 'done' : ''}"><span class="num">${s.done ? ic('check', 16) : i + 1}</span><b>${s.t}</b><small>${s.s}</small>
+        ${s.done ? '<span class="pill ok">Done</span>' : `<button class="btn sm ${i === done ? 'primary' : ''}" data-step="${s.run}">${s.cta}</button>`}</div>`).join('')}</div>` : ''}
+    <div class="two">
+      <div class="card"><div class="sec-h"><h3>Recent activity</h3><a href="#activity">View all</a></div>
+        ${recent.length ? `<ul class="feed">${recent.map((l) => `<li>${hex(TRIGGERS[l.type]?.icon || 'message', 'sm ' + (tone[l.type] || ''), 16)}<div class="fi"><b>@${esc(l.who || 'unknown')}</b><small>${esc(l.automationName || '')} · ${esc(l.input || '')}</small></div><span class="pill ${l.status === 'sent' ? 'ok' : 'off'}">${esc(l.status)}</span><time>${timeAgo(l.createdAt)}</time></li>`).join('')}</ul>`
+          : '<div class="placeholder">No activity yet. DMs appear here as soon as someone triggers an automation.</div>'}</div>
+      <div class="card"><div class="sec-h"><h3>Top automations</h3><a href="#automations">Manage</a></div>
+        ${top.length ? `<ul class="feed">${top.map((a) => `<li>${hex(TRIGGERS[a.trigger]?.icon || 'zap', 'sm ' + (tone[a.trigger] || ''), 16)}<div class="fi"><b>${esc(a.name)}</b><small>${a.stats?.sent || 0} DMs sent</small></div><span class="pill ${a.enabled ? 'ok' : 'off'}">${a.enabled ? 'On' : 'Paused'}</span></li>`).join('')}</ul>`
+          : '<div class="placeholder">Create your first automation to see it here.</div>'}</div>
     </div>`;
 }
 
@@ -178,46 +181,48 @@ function renderHome() {
 function renderConnect() {
   const a = ctx.accounts[0];
   $('#connect-card').innerHTML = a
-    ? `<div class="cbar"><div class="cico">📸</div><div><small>✦ Instagram connected</small><b><span class="ok-dot"></span>@${esc(a.username)} is ready to send DMs</b></div></div>`
-    : `<div class="cbar"><div class="cico">📸</div><div><small>✦ Step 1</small><b>Connect your Instagram professional account to start sending DMs</b></div><button class="btn primary" data-go="connect">Connect Instagram →</button></div>`;
+    ? `<div class="cbar"><span class="tico ig">${ic('instagram', 20)}</span><div><b><span class="ok-dot"></span>@${esc(a.username)}</b><small>Connected and ready to send DMs</small></div></div>`
+    : `<div class="cbar warn"><span class="tico ig">${ic('instagram', 20)}</span><div><b>Connect your Instagram account</b><small>Link a professional account to start sending DMs.</small></div><button class="btn primary" data-go="connect">Connect Instagram</button></div>`;
 }
 function renderAutomations() {
-  const sum = (k) => ctx.automations.reduce((n, a) => n + (a.stats?.[k] || 0), 0), trig = sum('triggered'), sent = sum('sent');
-  $('#stats').innerHTML = [[ctx.automations.filter((a) => a.enabled).length, 'Active automations'], [trig, 'Triggered'], [trig ? Math.round((sent / trig) * 100) + '%' : '–', 'Delivered']]
-    .map(([n, l]) => `<div class="card stat"><b>${n}</b><span>${l}</span></div>`).join('');
-  $$('#subtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === subtab));
+  $$('#subtabs button').forEach((b) => {
+    const n = ctx.automations.filter((a) => a.trigger === b.dataset.t).length;
+    b.classList.toggle('on', b.dataset.t === subtab);
+    b.querySelector('em')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<em>${n}</em>`);
+  });
   const items = ctx.automations.filter((a) => a.trigger === subtab), T = TRIGGERS[subtab];
   $('#tab-body').innerHTML = items.length
-    ? `<div class="list">${items.map(autoCard).join('')}</div><div class="addrow"><button class="btn" data-setup>＋ Add another</button></div>`
-    : `<div class="empty">${ART}<h3>${T.title}</h3><p>${T.text}</p><button class="btn primary" data-setup>Setup automation</button></div>`;
+    ? `<div class="list">${items.map(autoCard).join('')}</div><div class="addrow"><button class="btn" data-setup>${ic('plus', 16)} Add another</button></div>`
+    : `<div class="card empty">${emptyArt(T.icon)}<h3>${T.title}</h3><p>${T.text}</p><button class="btn primary" data-setup>Set up automation</button></div>`;
 }
-const autoCard = (a) => `
-  <div class="card auto">
-    <div><h3>${esc(a.name)}</h3>
-      <div class="tags">
-        ${a.trigger === 'comment' ? `<span class="tag">${a.mediaId ? 'specific post' : 'any post'}</span>` : ''}
-        ${(a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>'}
-        ${(a.buttons || []).length ? `<span class="tag">🔗 ${a.buttons.length} button${a.buttons.length > 1 ? 's' : ''}</span>` : ''}
-        <span class="tag">${a.stats?.sent || 0} sent</span>
-      </div></div>
-    <div class="row"><button class="switch ${a.enabled ? 'on' : ''}" data-toggle="${a.id}" aria-label="Turn ${esc(a.name)} on or off"></button>
-      <button class="mini" data-del="${a.id}">Delete</button></div>
+const autoCard = (a) => {
+  const T = TRIGGERS[a.trigger] || TRIGGERS.comment;
+  const kws = (a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>';
+  return `<div class="card flow ${a.enabled ? '' : 'off'}">
+    <div class="fname"><h3>${esc(a.name)}</h3><span class="pill ${a.enabled ? 'ok' : 'off'}">${a.enabled ? 'On' : 'Paused'}</span></div>
+    <div class="fnode">${hex(T.icon, tone[a.trigger] || '')}<div><b>${T.when}</b><div class="tags">${a.trigger === 'comment' ? `<span class="tag">${a.mediaId ? 'specific post' : 'any post'}</span>` : ''}${kws}</div></div></div>
+    <div class="farrow">${ic('arrow', 22)}</div>
+    <div class="fnode">${hex('message', 'dark')}<div><b>Sends a DM${(a.buttons || []).length ? ` with ${a.buttons.length} button${a.buttons.length > 1 ? 's' : ''}` : ''}</b><small>${esc(a.dmMessage || '')}</small></div></div>
+    <div class="fmeta"><span class="tag">${a.stats?.sent || 0} sent</span>
+      <button class="switch ${a.enabled ? 'on' : ''}" data-toggle="${a.id}" aria-label="Turn ${esc(a.name)} on or off"></button>
+      <button class="icon-btn" data-del="${a.id}" aria-label="Delete ${esc(a.name)}">${ic('trash', 17)}</button></div>
   </div>`;
+};
 
 function renderLogs() {
-  $('#log-table').innerHTML = `<tr><th>When</th><th>Type</th><th>Automation</th><th>User</th><th>Said</th><th>Status</th></tr>` +
-    (ctx.logs.map((l) => `<tr><td>${esc(fmt(l.createdAt))}</td><td>${TRIGGERS[l.type]?.label || esc(l.type)}</td><td>${esc(l.automationName)}</td><td>${esc(l.who || '')}</td>
+  $('#log-table').innerHTML = `<thead><tr><th>When</th><th>Type</th><th>Automation</th><th>User</th><th>Said</th><th>Status</th></tr></thead><tbody>` +
+    (ctx.logs.map((l) => `<tr><td>${esc(fmt(l.createdAt))}</td><td>${trigChip(l.type)}</td><td>${esc(l.automationName)}</td><td>${esc(l.who || '')}</td>
       <td>${esc(l.input)}</td><td class="st ${l.status}">${l.status}${l.error ? ' · ' + esc(l.error) : ''}</td></tr>`).join('') ||
-      `<tr><td colspan="6" class="muted">Nothing yet. Activity shows up here when someone triggers an automation.</td></tr>`);
+      `<tr><td colspan="6" class="muted">Nothing yet. Activity shows up here when someone triggers an automation.</td></tr>`) + '</tbody>';
 }
 
 // ---------------- Leads ----------------
 const SEGMENTS = [
-  { id: 'all', name: 'All leads', icon: '⚡', match: () => true },
-  { id: 'comment', name: 'Comment leads', icon: '💬', match: (l) => l.type === 'comment' },
-  { id: 'story', name: 'Story repliers', icon: '📸', match: (l) => l.type === 'story' },
-  { id: 'live', name: 'Live viewers', icon: '🔴', match: (l) => l.type === 'live' },
-  { id: 'dm', name: 'DM contacts', icon: '✉️', match: (l) => l.type === 'dm' },
+  { id: 'all', name: 'All leads', icon: 'users', tone: '', match: () => true },
+  { id: 'comment', name: 'Comment leads', icon: 'film', tone: 'blue', match: (l) => l.type === 'comment' },
+  { id: 'story', name: 'Story repliers', icon: 'story', tone: 'rose', match: (l) => l.type === 'story' },
+  { id: 'live', name: 'Live viewers', icon: 'live', tone: 'rose', match: (l) => l.type === 'live' },
+  { id: 'dm', name: 'DM contacts', icon: 'mail', tone: 'green', match: (l) => l.type === 'dm' },
 ];
 function contacts(segId) {
   const seg = SEGMENTS.find((s) => s.id === segId) || SEGMENTS[0], by = new Map();
@@ -234,19 +239,21 @@ function renderLeads() {
   let rows = contacts(leadSeg).filter((r) => !q || `${r.who} ${r.last} ${r.auto}`.toLowerCase().includes(q));
   rows.sort(leadQuery.sort === 'messages' ? (a, b) => b.n - a.n : leadQuery.sort === 'name' ? (a, b) => a.who.localeCompare(b.who) : (a, b) => b.at - a.at);
   $('#view-leads').innerHTML = `
-    <header class="top"><h1>Leads</h1></header>
-    <div class="cbar"><div class="cico">👥</div><div><small>✦ Auto-captured</small><b>Everyone who triggers an automation lands here.</b><div class="muted small">Showing your most recent 100 interactions.</div></div><button class="btn primary" data-go="create">Create automation</button></div>
-    <div class="pills"><button class="pill-tab ${leadsTab === 'segments' ? 'on' : ''}" data-lt="segments">Segments (${segs.length})</button><button class="pill-tab ${leadsTab === 'contacts' ? 'on' : ''}" data-lt="contacts">All Contacts (${all.length})</button></div>
+    <div class="page-h"><div><h1>Leads</h1><p class="muted">Everyone who triggers an automation is captured here automatically. Showing your most recent 100 interactions.</p></div>
+      <button class="btn primary" data-go="create">${ic('plus', 16)} Create automation</button></div>
+    <div class="tabs"><button class="${leadsTab === 'segments' ? 'on' : ''}" data-lt="segments">Segments (${segs.length})</button><button class="${leadsTab === 'contacts' ? 'on' : ''}" data-lt="contacts">All contacts (${all.length})</button></div>
     ${leadsTab === 'segments' ? `
-      <div class="card table-wrap"><table><tr><th>Segment</th><th>Contacts</th><th>Last updated</th></tr>${segs.map((s) => `
-        <tr class="clickable" data-seg="${s.id}"><td><span class="seg-ico">${s.icon}</span> <b>${s.name}</b> <span class="pill dyn">Dynamic</span></td><td>${s.list.length}</td><td>${s.list.length ? esc(fmt(Math.max(...s.list.map((x) => x.at)))) : '—'}</td></tr>`).join('')}</table></div>`
+      <div class="seg-grid2">${segs.map((s) => `
+        <button class="card segcard" data-seg="${s.id}"><div class="row1">${hex(s.icon, s.tone)}<span class="pill dyn">Dynamic</span></div>
+          <div><b>${s.list.length}</b><span>${s.name}</span></div>
+          <span class="muted small">${s.list.length ? 'Updated ' + esc(timeAgo(Math.max(...s.list.map((x) => x.at)))) : 'No contacts yet'}</span></button>`).join('')}</div>`
     : `
-      <div class="toolbar"><input id="lead-q" class="tb-search" placeholder="Search contacts" value="${esc(leadQuery.q)}">
+      <div class="toolbar"><input id="lead-q" class="tb-search" placeholder="Search contacts" value="${esc(leadQuery.q)}" autocomplete="off">
         <label class="tb-sel">Segment <select id="lead-seg">${SEGMENTS.map((s) => `<option value="${s.id}" ${s.id === leadSeg ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
         <label class="tb-sel">Sort <select id="lead-sort"><option value="recent" ${leadQuery.sort === 'recent' ? 'selected' : ''}>Most recent</option><option value="messages" ${leadQuery.sort === 'messages' ? 'selected' : ''}>Most messages</option><option value="name" ${leadQuery.sort === 'name' ? 'selected' : ''}>Name A–Z</option></select></label>
-        <button class="btn" id="lead-export">⬇ Export CSV</button></div>
-      <div class="card table-wrap"><table><tr><th>User</th><th>Messages</th><th>Last said</th><th>Automation</th><th>Last seen</th></tr>${rows.map((r) => `
-        <tr><td><b>${esc(r.who)}</b></td><td>${r.n}</td><td>${esc(r.last)}</td><td>${esc(r.auto)}</td><td>${esc(fmt(r.at))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${all.length ? 'No contacts match.' : 'No leads yet.'}</td></tr>`}</table></div>`}`;
+        <button class="btn" id="lead-export">${ic('download', 16)} Export CSV</button></div>
+      <div class="card table-wrap"><table><thead><tr><th>User</th><th>Messages</th><th>Last said</th><th>Automation</th><th>Last seen</th></tr></thead><tbody>${rows.map((r) => `
+        <tr><td><div class="who-cell"><span class="dot-av">${esc(initials(r.who))}</span><b>${esc(r.who)}</b></div></td><td>${r.n}</td><td>${esc(r.last)}</td><td>${esc(r.auto)}</td><td>${esc(fmt(r.at))}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${all.length ? 'No contacts match.' : 'No leads yet.'}</td></tr>`}</tbody></table></div>`}`;
 }
 function exportCsv() {
   const rows = contacts(leadSeg), q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -270,24 +277,25 @@ async function loadMedia(force = false) {
 const ago = (t) => { const d = Math.max(1, Math.round((Date.now() - t) / 864e5)); return d === 1 ? 'Today' : d < 30 ? `${d}d ago` : fmt(t); };
 const thumbHtml = (m, cls = '') => `<div class="thumb ${m.kind === 'reel' ? 'reel' : ''} ${cls}" style="${esc(bg(m.thumb))}"></div>`;
 const attachedTo = (id) => ctx.automations.filter((a) => a.trigger === 'comment' && a.mediaId === id);
+const kindBadge = (m) => `${ic(m.kind === 'reel' ? 'film' : 'image', 13)}${m.kind === 'reel' ? 'Reel' : 'Post'}`;
 
 function renderPosts() {
   const el = $('#view-posts');
   const head = `<div class="page-h"><div><h1>Posts &amp; Reels</h1><p class="muted">Preview your content and turn any post into an automation.</p></div>
-    <button class="btn" data-reload ${mediaState === 'loading' ? 'disabled' : ''}>↻ Refresh</button></div>`;
-  if (!ctx.accounts.length) { el.innerHTML = head + `<div class="card empty">${ART}<h3>Connect Instagram to see your content</h3><p>Your latest posts and reels appear here with previews.</p><button class="btn primary" data-go="connect">Connect Instagram</button></div>`; return; }
-  if (mediaState === 'loading' && !ctx.media?.length) { el.innerHTML = head + `<div class="card empty"><h3>Loading your posts…</h3><p>Fetching the latest from Instagram.</p></div>`; return; }
-  if (mediaState === 'error') { el.innerHTML = head + `<div class="card empty"><h3>Could not load your posts</h3><p>Instagram did not respond. Try again in a moment.</p><button class="btn primary" data-reload>Try again</button></div>`; return; }
+    <button class="btn" data-reload ${mediaState === 'loading' ? 'disabled' : ''}>${ic('refresh', 16)} Refresh</button></div>`;
+  if (!ctx.accounts.length) { el.innerHTML = head + `<div class="card empty">${emptyArt('instagram')}<h3>Connect Instagram to see your content</h3><p>Your latest posts and reels appear here with previews.</p><button class="btn primary" data-go="connect">Connect Instagram</button></div>`; return; }
+  if (mediaState === 'loading' && !ctx.media?.length) { el.innerHTML = head + `<div class="card empty">${emptyArt('refresh')}<h3>Loading your posts…</h3><p>Fetching the latest from Instagram.</p></div>`; return; }
+  if (mediaState === 'error') { el.innerHTML = head + `<div class="card empty">${emptyArt('alert')}<h3>Could not load your posts</h3><p>Instagram did not respond. Try again in a moment.</p><button class="btn primary" data-reload>Try again</button></div>`; return; }
   const list = (ctx.media || []).filter((m) => postFilter === 'all' || m.kind === postFilter);
   const cnt = (k) => (ctx.media || []).filter((m) => k === 'all' || m.kind === k).length;
-  el.innerHTML = head + `<div class="pills">${[['all', 'All'], ['reel', 'Reels'], ['post', 'Posts']].map(([k, l]) => `<button class="pill-tab ${postFilter === k ? 'on' : ''}" data-filter="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
+  el.innerHTML = head + `<div class="seg-control">${[['all', 'All'], ['reel', 'Reels'], ['post', 'Posts']].map(([k, l]) => `<button class="${postFilter === k ? 'on' : ''}" data-filter="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
     ${list.length ? `<div class="post-grid">${list.map((m) => { const n = attachedTo(m.id).length; return `
       <div class="post"><button class="thumb ${m.kind === 'reel' ? 'reel' : ''}" data-pv="${esc(m.id)}" style="${esc(bg(m.thumb))}" aria-label="Preview ${m.kind}">
-        <span class="tbadge">${m.kind === 'reel' ? '🎞️ Reel' : '🖼️ Post'}</span>${n ? `<span class="tauto">⚡ ${n} automation${n > 1 ? 's' : ''}</span>` : ''}${m.kind === 'reel' ? '<span class="play">▶</span>' : ''}</button>
+        <span class="tbadge">${kindBadge(m)}</span>${n ? `<span class="tauto">${ic('zap', 12)}${n} automation${n > 1 ? 's' : ''}</span>` : ''}${m.kind === 'reel' ? `<span class="play">${ic('play', 22)}</span>` : ''}</button>
         <div class="post-b"><div class="cap">${esc(m.caption) || '<span class="muted">No caption</span>'}</div>
-          <div class="pstats"><span>❤️ ${m.likes}</span><span>💬 ${m.comments}</span><span>${ago(m.at)}</span></div>
+          <div class="pstats"><span>${ic('heart', 14)}${m.likes}</span><span>${ic('message', 14)}${m.comments}</span><span>${ago(m.at)}</span></div>
           <div class="row"><button class="btn" data-pv="${esc(m.id)}">Preview</button><button class="btn primary" data-auto="${esc(m.id)}">Automate</button></div></div></div>`; }).join('')}</div>`
-      : `<div class="card empty"><h3>No ${postFilter === 'reel' ? 'reels' : 'posts'} yet</h3><p>New content shows up here after you publish it.</p></div>`}`;
+      : `<div class="card empty">${emptyArt('film')}<h3>No ${postFilter === 'reel' ? 'reels' : 'posts'} yet</h3><p>New content shows up here after you publish it.</p></div>`}`;
 }
 
 let ppLayer;
@@ -295,13 +303,13 @@ function openPostPreview(id) {
   const m = mediaById(id); if (!m) return;
   const att = attachedTo(id);
   $('#pp-sheet').innerHTML = `
-    <button class="x plans-x" id="pp-close" aria-label="Close">✕</button>
+    <button class="icon-btn plans-x" id="pp-close" aria-label="Close">${ic('x')}</button>
     <div class="media ${m.kind === 'reel' ? 'reel' : ''}">${m.videoUrl ? `<video src="${esc(m.videoUrl)}" poster="${esc(m.thumb)}" controls playsinline></video>` : `<img src="${esc(m.thumb)}" alt="">`}</div>
-    <div><span class="pill soon">${m.kind === 'reel' ? '🎞️ Reel' : '🖼️ Post'}</span><h2>${ago(m.at)}</h2>
-      <div class="pstats" style="font-size:14px"><span>❤️ ${m.likes} likes</span><span>💬 ${m.comments} comments</span></div>
+    <div><span class="pill soon">${kindBadge(m)}</span><h2>${ago(m.at)}</h2>
+      <div class="pstats" style="font-size:14px"><span>${ic('heart', 16)}${m.likes} likes</span><span>${ic('message', 16)}${m.comments} comments</span></div>
       <p class="cap-full">${esc(m.caption) || '<span class="muted">No caption</span>'}</p>
-      <div class="attached"><b>Automations on this ${m.kind}</b>${att.length ? att.map((a) => `<div class="card auto"><div><h3>${esc(a.name)}</h3><div class="tags">${(a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>'}<span class="tag">${a.stats?.sent || 0} sent</span></div></div><span class="pill ${a.enabled ? 'ok' : 'soon'}">${a.enabled ? 'On' : 'Paused'}</span></div>`).join('') : `<p class="muted small">None yet. Reply to everyone who comments a keyword.</p>`}</div>
-      <div class="row"><button class="btn primary" id="pp-auto">⚡ Automate this ${m.kind}</button>${m.permalink && m.permalink !== '#' ? `<a class="btn" href="${esc(m.permalink)}" target="_blank" rel="noopener">Open on Instagram ↗</a>` : ''}</div></div>`;
+      <div class="attached"><b>Automations on this ${m.kind}</b>${att.length ? att.map((a) => `<div class="mini-flow"><div><b>${esc(a.name)}</b><div class="tags">${(a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>'}<span class="tag">${a.stats?.sent || 0} sent</span></div></div><span class="pill ${a.enabled ? 'ok' : 'off'}">${a.enabled ? 'On' : 'Paused'}</span></div>`).join('') : `<p class="muted small">None yet. Reply to everyone who comments a keyword.</p>`}</div>
+      <div class="row"><button class="btn primary" id="pp-auto">${ic('zap', 16)} Automate this ${m.kind}</button>${m.permalink && m.permalink !== '#' ? `<a class="btn" href="${esc(m.permalink)}" target="_blank" rel="noopener">Open on Instagram ${ic('external', 15)}</a>` : ''}</div></div>`;
   ppLayer = openLayer($('#post-preview'));
   $('#pp-close').onclick = () => ppLayer.close();
   $('#pp-auto').onclick = () => { ppLayer.close(); openCreate('comment', id); };
@@ -311,11 +319,11 @@ let pickLayer;
 async function openPicker() {
   await loadMedia();
   const cur = form().mediaId.value, list = ctx.media || [];
-  $('#picker-sheet').innerHTML = `<button class="x plans-x" id="pick-close" aria-label="Close">✕</button>
-    <div class="picker-h"><h2>Choose a post or reel</h2></div><p class="muted">The automation will only run on the content you pick.</p>
-    ${list.length ? `<div class="pick-grid">${list.map((m) => `<button type="button" class="pick ${m.id === cur ? 'on' : ''}" data-pick="${esc(m.id)}">${thumbHtml(m)}<small>${m.kind === 'reel' ? '🎞️' : '🖼️'} ${esc(m.caption || 'No caption')}</small></button>`).join('')}</div>`
+  $('#picker-sheet').innerHTML = `<button class="icon-btn plans-x" id="pick-close" aria-label="Close">${ic('x')}</button>
+    <h2>Choose a post or reel</h2><p class="muted">The automation will only run on the content you pick.</p>
+    ${list.length ? `<div class="pick-grid">${list.map((m) => `<button type="button" class="pick ${m.id === cur ? 'on' : ''}" data-pick="${esc(m.id)}">${thumbHtml(m)}<small>${m.kind === 'reel' ? 'Reel' : 'Post'} · ${esc(m.caption || 'No caption')}</small></button>`).join('')}</div>`
       : '<div class="card empty"><h3>No content found</h3><p>You can still run on any post.</p></div>'}
-    <div class="row end"><button type="button" class="btn" id="pick-any">Use any post</button></div>`;
+    <div style="display:flex;justify-content:flex-end"><button type="button" class="btn" id="pick-any">Use any post</button></div>`;
   pickLayer = openLayer($('#picker'));
   $('#pick-close').onclick = () => pickLayer.close();
   $('#pick-any').onclick = () => { form().mediaId.value = ''; renderPicked(); pickLayer.close(); };
@@ -324,14 +332,19 @@ async function openPicker() {
 function renderPicked() {
   const id = form().mediaId.value, m = id && mediaById(id);
   $('#picked').innerHTML = id
-    ? `<div class="mini-th" style="${m ? esc(bg(m.thumb)) : ''}">${m ? '' : '🎞️'}</div><div class="meta"><b>${m ? (m.kind === 'reel' ? 'Reel' : 'Post') : 'Selected content'}</b><span>${esc(m?.caption || id)}</span></div><button type="button" class="btn" data-pick-open>Change</button>`
-    : `<div class="mini-th">🌐</div><div class="meta"><b>Any post or reel</b><span>Runs on every post you publish</span></div><button type="button" class="btn" data-pick-open>Choose post</button>`;
+    ? `<div class="mini-th" style="${m ? esc(bg(m.thumb)) : ''}">${m ? '' : ic('film', 20)}</div><div class="meta"><b>${m ? (m.kind === 'reel' ? 'Reel' : 'Post') : 'Selected content'}</b><span>${esc(m?.caption || id)}</span></div><button type="button" class="btn sm" data-pick-open>Change</button>`
+    : `<div class="mini-th">${ic('globe', 20)}</div><div class="meta"><b>Any post or reel</b><span>Runs on every post you publish</span></div><button type="button" class="btn sm" data-pick-open>Choose post</button>`;
 }
 
-// ---------------- Sidebar user ----------------
+// ---------------- Account menu ----------------
 function renderUser() {
   const u = ctx.user || {};
-  $('#user-card').innerHTML = `<span class="avatar-s">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initials(u.name))}</span><span class="uname"><b>${esc(u.name || 'Account')}</b><small>${ctx.store.demo ? 'Demo mode' : 'Free plan'}</small></span><i>⚙</i>`;
+  $('#user-card').innerHTML = u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initials(u.name));
+  const it = (set, icon, t, s = '') => `<button role="menuitem" data-set="${set}">${ic(icon, 18)}<div><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div></button>`;
+  $('#user-menu').innerHTML = `
+    <div class="who-h"><b>${esc(u.name || 'Account')}</b><span>${esc(u.email || '')}${ctx.store.demo ? ' · Demo mode' : ''}</span></div><hr>
+    ${it('profile', 'user', 'Profile')}${it('billing', 'file', 'Billing')}${it('connected', 'plug', 'Connected tools')}${it('notifications', 'bell', 'Notifications')}${it('security', 'shield', 'Security')}<hr>
+    <button role="menuitem" data-act="signout" class="danger-i">${ic('logout', 18)}<div><b>Sign out</b></div></button>`;
 }
 
 // ---------------- Create automation modal ----------------
@@ -363,7 +376,7 @@ ctx.openCreate = () => openCreate(subtab);
 async function submit(e) {
   e.preventDefault();
   if (!ctx.accounts.length) {
-    if (await ask({ title: 'Connect Instagram first', text: 'Link your Instagram professional account so automations have somewhere to send from.', ok: 'Connect Instagram', icon: '📸' })) ctx.store.connect();
+    if (await ask({ title: 'Connect Instagram first', text: 'Link your Instagram professional account so automations have somewhere to send from.', ok: 'Connect Instagram', icon: 'instagram' })) ctx.store.connect();
     return;
   }
   const f = form(), lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
@@ -388,6 +401,25 @@ function wire() {
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]'); if (g) return actions[g.dataset.go]?.();
     const s = e.target.closest('[data-step]'); if (s) return actions[s.dataset.step]?.();
+    if (!e.target.closest('.menu-wrap')) closeMenus();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
+  const toggleMenu = (btn, menu) => { const open = !menu.classList.contains('open'); closeMenus(); menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+  $('#btn-more').onclick = () => toggleMenu($('#btn-more'), $('#more-menu'));
+  $('#user-card').onclick = () => toggleMenu($('#user-card'), $('#user-menu'));
+  $('#more-menu').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-soon]'); if (!s) return;
+    closeMenus();
+    const [name, text] = SOON[s.dataset.soon];
+    ask({ title: `${name} is coming soon`, text, ok: 'Got it', cancel: '', icon: 'clock' });
+  });
+  $('#user-menu').addEventListener('click', async (e) => {
+    const s = e.target.closest('[data-set]'), a = e.target.closest('[data-act]');
+    if (s) { closeMenus(); location.hash = '#settings/' + s.dataset.set; }
+    if (a?.dataset.act === 'signout') {
+      closeMenus();
+      if (await ask({ title: 'Sign out?', text: 'You will need to sign in again to manage your automations.', ok: 'Sign out', icon: 'logout' })) ctx.store.signOut();
+    }
   });
   $('#btn-new').onclick = () => openCreate(subtab);
   $('#btn-cancel').onclick = () => createLayer.close();
@@ -409,7 +441,7 @@ function wire() {
   $('#view-leads').addEventListener('click', (e) => {
     const lt = e.target.closest('[data-lt]'); if (lt) { leadsTab = lt.dataset.lt; renderLeads(); }
     const sg = e.target.closest('[data-seg]'); if (sg) { leadSeg = sg.dataset.seg; leadsTab = 'contacts'; renderLeads(); }
-    if (e.target.id === 'lead-export') exportCsv();
+    if (e.target.closest('#lead-export')) exportCsv();
   });
   $('#view-leads').addEventListener('input', (e) => {
     if (e.target.id === 'lead-q') { leadQuery.q = e.target.value; const pos = e.target.selectionStart; renderLeads(); const i = $('#lead-q'); i.focus(); i.setSelectionRange(pos, pos); }
@@ -426,20 +458,18 @@ function wire() {
     if (f) { postFilter = f.dataset.filter; renderPosts(); }
     if (e.target.closest('[data-reload]')) loadMedia(true);
   });
-  $('#side-nav').addEventListener('click', (e) => {
-    const s = e.target.closest('[data-soon]'); if (!s) return;
-    const [name, text] = SOON[s.dataset.soon];
-    ask({ title: `${name} is coming soon`, text, ok: 'Got it', cancel: '', icon: '🚧' });
-  });
-  $('#user-card').onclick = () => (location.hash = '#settings/profile');
   $('#btn-upgrade').onclick = openPlans;
   window.addEventListener('hashchange', route);
   initSettings(); initPalette();
 }
 
-function renderAll() { renderHome(); if (page() === 'posts') renderPosts(); renderConnect(); renderAutomations(); renderLogs(); renderLeads(); renderUser(); if (settingsOpen()) renderSettings(); }
+function renderAll() {
+  renderHome(); if (page() === 'posts') renderPosts(); renderConnect(); renderAutomations(); renderLogs(); renderLeads(); renderUser();
+  if (page() === 'settings') renderSettings();
+}
 
 async function main() {
+  hydrate();
   const store = ctx.store = firebaseConfig ? await makeFirebaseStore() : makeDemoStore();
   $('#btn-signin').onclick = () => store.signIn();
   let started = false;
@@ -448,12 +478,11 @@ async function main() {
     $('#app').classList.toggle('hidden', !user);
     if (!user || started) return;
     started = true; ctx.user = user;
-    $('#mode-badge').textContent = store.demo ? 'Demo mode · local only' : 'Live';
     wire();
     store.watchAccounts((l) => { ctx.accounts = l; renderAll(); });
     store.watchAutomations((l) => { ctx.automations = l; renderAll(); });
     store.watchLogs((l) => { ctx.logs = l; renderAll(); });
-    store.watchPrefs((p) => { ctx.prefs = p; if (settingsOpen()) renderSettings(); });
+    store.watchPrefs((p) => { ctx.prefs = p; if (page() === 'settings') renderSettings(); });
     renderAll(); route();
     if (new URLSearchParams(location.search).get('connect') === 'error') toast('Instagram connection failed. Please try again.', 'error');
   });

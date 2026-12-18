@@ -1,4 +1,5 @@
 import { $, $$, esc, ask, openLayer } from './ui.js?v=dev';
+import { ic } from './icons.js?v=dev';
 
 // Preview pricing — placeholders until billing (Stripe) is wired up.
 export const PLANS = [
@@ -10,14 +11,14 @@ const SITE = 'https://flowbee.io';
 let layer, yearly = true;
 
 export async function talkToSales(reason = 'Online checkout is coming soon') {
-  const yes = await ask({ title: reason, text: 'Talk to our team and we will switch your workspace to a paid plan manually.', ok: 'Talk to our team', cancel: 'Not now', icon: '🎧' });
+  const yes = await ask({ title: reason, text: 'Talk to our team and we will switch your workspace to a paid plan manually.', ok: 'Talk to our team', cancel: 'Not now', icon: 'headset' });
   if (yes) window.open(SITE, '_blank', 'noopener');
 }
 
 function render() {
   const sheet = $('#plans-sheet');
   sheet.innerHTML = `
-    <button class="x plans-x" id="plans-close" aria-label="Close">✕</button>
+    <button class="icon-btn plans-x" id="plans-close" aria-label="Close">${ic('x')}</button>
     <h2 class="plans-h">Do <em>more</em> with flowbee.io</h2>
     <p class="muted center">Automate DMs, capture leads and grow on Instagram. Cancel anytime.</p>
     <div class="toggle" role="tablist">
