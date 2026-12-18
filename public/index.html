@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>flowbee.io · Instagram DM Automation</title>
 <link rel="icon" type="image/png" href="assets/icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
 <div id="login" class="login hidden">
@@ -81,10 +81,10 @@
   </main>
 </div>
 
-<div id="modal" class="modal hidden">
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="sheet">
     <div class="sheet-form">
-      <h2 id="modal-title">New automation</h2>
+      <div class="sheet-head"><h2 id="modal-title">New automation</h2><button type="button" class="x" id="btn-close" aria-label="Close">✕</button></div>
       <form id="form">
         <label>Name<input name="name" required maxlength="60" placeholder="Free guide giveaway"></label>
         <label>Trigger
@@ -132,6 +132,15 @@
     </div>
   </div>
 </div>
-<script type="module" src="app.js"></script>
+<div id="dialog" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <div class="dlg-ico" id="dlg-ico">!</div>
+    <h3 id="dlg-title"></h3>
+    <p id="dlg-text"></p>
+    <div class="row end"><button type="button" class="btn" id="dlg-cancel">Cancel</button><button type="button" class="btn primary" id="dlg-ok">OK</button></div>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script type="module" src="app.js?v=dev"></script>
 </body>
 </html>

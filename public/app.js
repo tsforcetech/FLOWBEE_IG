@@ -1,4 +1,4 @@
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig } from './firebase-config.js?v=dev';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,6 +61,29 @@ function makeDemoStore() {
     remove: (id) => { const d = load(); d.automations = d.automations.filter((a) => a.id !== id); save(d); },
     connect: () => { const d = load(); d.connected = true; save(d); },
   };
+}
+
+// ---------------- Dialogs & toasts (no native alert/confirm) ----------------
+function ask({ title, text = '', ok = 'OK', cancel = 'Cancel', danger = false, icon = danger ? '!' : '?' }) {
+  return new Promise((resolve) => {
+    const d = $('#dialog'), box = $('.dlg', d);
+    box.classList.toggle('danger', danger);
+    $('#dlg-ico').textContent = icon; $('#dlg-title').textContent = title; $('#dlg-text').textContent = text;
+    const okB = $('#dlg-ok'), noB = $('#dlg-cancel');
+    okB.textContent = ok; okB.className = 'btn ' + (danger ? 'danger' : 'primary');
+    noB.textContent = cancel; noB.classList.toggle('hidden', !cancel);
+    d.classList.remove('hidden'); okB.focus();
+    const done = (v) => { d.classList.add('hidden'); okB.onclick = noB.onclick = d.onmousedown = null; document.removeEventListener('keydown', key, true); resolve(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown', key, true);
+    okB.onclick = () => done(true); noB.onclick = () => done(false);
+    d.onmousedown = (e) => { if (e.target === d) done(false); };
+  });
+}
+function toast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.innerHTML = `<i>${type === 'error' ? '!' : type === 'info' ? 'i' : '✓'}</i><span>${esc(msg)}</span>`;
+  $('#toasts').append(t); setTimeout(() => t.remove(), 3500);
 }
 
 // ---------------- UI ----------------
@@ -175,12 +198,15 @@ function setTrigger(t) {
   $('#reply-field').classList.toggle('hidden', t !== 'comment');
   preview();
 }
-const openModal = (t = subtab) => { form().reset(); setTrigger(t); $('#modal').classList.remove('hidden'); preview(); };
-const closeModal = () => $('#modal').classList.add('hidden');
+const openModal = (t = subtab) => { form().reset(); setTrigger(t); $('#modal').classList.remove('hidden'); document.body.classList.add('lock'); preview(); form().name.focus(); };
+const closeModal = () => { $('#modal').classList.add('hidden'); document.body.classList.remove('lock'); };
 
 async function submit(e) {
   e.preventDefault();
-  if (!accounts.length) { alert('Connect your Instagram account first.'); return; }
+  if (!accounts.length) {
+    if (await ask({ title: 'Connect Instagram first', text: 'Link your Instagram professional account so automations have somewhere to send from.', ok: 'Connect Instagram', icon: '📸' })) store.connect();
+    return;
+  }
   const f = form(), lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
   await store.saveAutomation({
     igUserId: accounts[0].igUserId || accounts[0].id,
@@ -191,12 +217,14 @@ async function submit(e) {
     publicReplies: trigger === 'comment' ? lines(f.publicReplies.value) : [],
     enabled: true,
   });
-  subtab = trigger; closeModal(); renderAutomations();
+  subtab = trigger; closeModal(); renderAutomations(); toast('Automation created and turned on');
 }
 
 function wire() {
   $('#btn-new').onclick = () => openModal(subtab);
   $('#btn-cancel').onclick = closeModal;
+  $('#btn-close').onclick = closeModal;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
   $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') closeModal(); });
   $('#form').addEventListener('input', preview);
   $('#form').addEventListener('submit', submit);
@@ -205,8 +233,12 @@ function wire() {
   $('#tab-body').addEventListener('click', (e) => {
     if (e.target.closest('[data-setup]')) return openModal(subtab);
     const t = e.target.closest('[data-toggle]'), d = e.target.closest('[data-del]');
-    if (t) store.setEnabled(t.dataset.toggle, !t.classList.contains('on'));
-    if (d && confirm('Delete this automation?')) store.remove(d.dataset.del);
+    if (t) { const on = !t.classList.contains('on'); store.setEnabled(t.dataset.toggle, on); toast(on ? 'Automation turned on' : 'Automation paused', 'info'); }
+    if (d) {
+      const a = automations.find((x) => x.id === d.dataset.del);
+      ask({ title: 'Delete this automation?', text: `“${a?.name || 'This automation'}” will stop replying immediately. This can’t be undone.`, ok: 'Delete', danger: true })
+        .then((yes) => { if (yes) { store.remove(d.dataset.del); toast('Automation deleted'); } });
+    }
   });
   $('#btn-signout').onclick = () => store.signOut();
   window.addEventListener('hashchange', route);
@@ -226,7 +258,7 @@ async function main() {
     store.watchAccounts((l) => { accounts = l; renderConnect(); renderSettings(); });
     store.watchAutomations((l) => { automations = l; renderAutomations(); });
     store.watchLogs((l) => { logs = l; renderLogs(); renderLeads(); });
-    if (new URLSearchParams(location.search).get('connect') === 'error') alert('Instagram connection failed. Check the function logs.');
+    if (new URLSearchParams(location.search).get('connect') === 'error') toast('Instagram connection failed. Please try again.', 'error');
   });
 }
 main();
