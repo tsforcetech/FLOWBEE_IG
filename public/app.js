@@ -1,4 +1,4 @@
-import { firebaseConfig } from './firebase-config.js?v=dev';
+import { firebaseConfig, apiUrl } from './firebase-config.js?v=dev';
 import { ctx } from './state.js?v=dev';
 import { $, $$, esc, ask, toast, openLayer, initials, fmt } from './ui.js?v=dev';
 import { openPlans } from './plans.js?v=dev';
@@ -11,15 +11,21 @@ const NOTIFY_DEFAULT = { failed: true, connection: true, weekly: false, product:
 
 async function makeFirebaseStore() {
   const V = '10.14.1';
-  const [{ initializeApp }, A, F, Fn] = await Promise.all([
+  const [{ initializeApp }, A, F] = await Promise.all([
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
-    import(`https://www.gstatic.com/firebasejs/${V}/firebase-functions.js`),
   ]);
   const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app), db = F.getFirestore(app), fns = Fn.getFunctions(app);
-  const call = (n, d) => Fn.httpsCallable(fns, n)(d).then((r) => r.data);
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  // Calls our own server (office machine) with the user's Firebase login token.
+  const call = async (path, data = {}) => {
+    if (!apiUrl) throw new Error('Server not configured');
+    const r = await fetch(apiUrl.replace(/\/+$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify(data) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || 'Request failed');
+    return b;
+  };
   const mine = (col, extra = []) => F.query(F.collection(db, col), F.where('ownerUid', '==', auth.currentUser.uid), ...extra);
   const snapList = (q, cb) => F.onSnapshot(q, (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))));
   return {
@@ -36,10 +42,10 @@ async function makeFirebaseStore() {
     saveAutomation: (a) => F.addDoc(F.collection(db, 'automations'), { ...a, ownerUid: auth.currentUser.uid, stats: { triggered: 0, sent: 0 }, createdAt: F.serverTimestamp() }),
     setEnabled: (id, enabled) => F.updateDoc(F.doc(db, 'automations', id), { enabled }),
     remove: (id) => F.deleteDoc(F.doc(db, 'automations', id)),
-    connect: async () => { const r = await call('getConnectUrl'); location.href = r.url; },
-    disconnect: (igUserId) => call('disconnectInstagram', { igUserId }),
-    listMedia: (igUserId) => call('listMedia', { igUserId }).then((d) => d.items),
-    revokeAll: async () => { await call('revokeSessions'); await A.signOut(auth); },
+    connect: async () => { try { const r = await call('/api/connect-url'); location.href = r.url; } catch (e) { toast(e.message === 'Server not configured' ? 'The Instagram server is not connected yet.' : 'Could not start the Instagram connection. Please try again.', 'error'); } },
+    disconnect: (igUserId) => call('/api/disconnect', { igUserId }),
+    listMedia: (igUserId) => call('/api/media', { igUserId }).then((d) => d.items),
+    revokeAll: async () => { await call('/api/revoke'); await A.signOut(auth); },
   };
 }
 

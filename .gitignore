@@ -6,3 +6,9 @@ functions/.env.*
 .firebaserc
 *-debug.log
 .DS_Store
+server/.env
+server/.env.*
+!server/.env.example
+server/node_modules/
+service-account*.json
+*-firebase-adminsdk-*.json

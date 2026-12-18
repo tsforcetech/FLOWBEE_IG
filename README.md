@@ -6,20 +6,14 @@ Firebase Hosting + Cloud Functions (v2) + Firestore + Auth (Google).
 `python3 -m http.server 8123 -d public` → open http://localhost:8123 (demo mode, localStorage only).
 
 ## Go live
-1. `firebase init`-free: just set your project: `firebase use <project-id>` (Blaze plan needed for Functions).
-2. Console → Authentication → enable **Google**. Firestore → create database.
-3. Paste web config into `public/firebase-config.js`.
-4. Functions config:
-   ```
-   firebase functions:secrets:set IG_APP_SECRET
-   firebase functions:secrets:set IG_VERIFY_TOKEN     # any random string
-   echo "IG_APP_ID=<instagram app id>\nAPP_URL=https://<project>.web.app" > functions/.env
-   cd functions && npm install && cd ..
-   firebase deploy
-   ```
+Frontend: GitHub Pages (or Firebase Hosting). Auth + data: Firebase Auth and Firestore (free Spark plan).
+Backend: the Node server in `server/` (Instagram connect, webhook, sending, token refresh), run on your own machine.
+1. Console → Authentication → enable **Google**; add your web domain under Authorized domains. Firestore → create database; deploy rules: `firebase deploy --only firestore`.
+2. Paste the web config into `public/firebase-config.js` and set `apiUrl` to the server's public HTTPS address.
+3. Run the server: see `server/DEPLOY-WINDOWS.md` (Windows + IIS) — any host with Node 20 and HTTPS works.
 5. Meta developer app → **Instagram API with Instagram login**:
-   - OAuth redirect URI: `https://<project>.web.app/api/ig/callback`
-   - Webhooks: callback `https://<project>.web.app/api/webhook`, verify token = IG_VERIFY_TOKEN, subscribe **comments** and **messages**
+   - OAuth redirect URI: `https://<your-api-domain>/api/ig/callback`
+   - Webhooks: callback `https://<your-api-domain>/api/webhook`, verify token = IG_VERIFY_TOKEN, subscribe **comments** and **messages**
    - Permissions: `instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`
    - Until App Review passes, only app roles (testers) accounts work.
 

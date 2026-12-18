@@ -1,0 +1,14 @@
+{
+  "name": "flowbee-ig-server",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node --env-file=.env index.js",
+    "test": "node test/match.test.js && node test/payload.test.js && node test/route.test.js && node test/server.test.js && node test/flow.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "firebase-admin": "^12.7.0"
+  }
+}

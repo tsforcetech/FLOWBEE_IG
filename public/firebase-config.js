@@ -8,3 +8,7 @@ export const firebaseConfig = {
   messagingSenderId: '435085636776',
   appId: '1:435085636776:web:f3354828788da750fbbe9d',
 };
+
+// Public HTTPS address of the flowbee server (Instagram connect, webhook, media). Example: 'https://api.flowbee.io'
+// Leave empty until the server is running; the app still works, only Instagram features show a message.
+export const apiUrl = '';
