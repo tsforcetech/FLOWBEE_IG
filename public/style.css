@@ -3,7 +3,7 @@
 :root{
   --brand:#FFC931; --brand-deep:#E5AC14; --brand-soft:#FFF4D1;
   --green:#23D466; --ink:#111; --muted:#6B7280; --line:#E7E9EE; --glow:#FAFCF0;
-  --dark:#161616; --dark2:#232323; --ok:#16A34A; --bad:#DC2626;
+  --dark:#000000; --dark2:#1a1a1a; --ok:#16A34A; --bad:#DC2626;
   --radius:20px; --font:Poppins,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
@@ -39,7 +39,7 @@ h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .side-label{font-size:12px;color:#777;padding:0 14px;margin-top:6px}
 .soon span{padding:8px 14px;color:#777;display:flex;gap:12px;font-size:14px}.soon i{font-style:normal;width:22px;text-align:center;filter:grayscale(1);opacity:.6}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:0 6px}
-.badge{font-size:12px;padding:3px 10px;border-radius:99px;background:#2a2a2a;color:var(--brand)}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;background:#1a1a1a;color:var(--brand)}
 
 .panel{background:#fff;margin:12px 12px 12px 0;border-radius:24px;padding:32px 36px;min-width:0;min-height:calc(100vh - 24px)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
@@ -148,7 +148,7 @@ body.lock{overflow:hidden}
 .soon-item small{margin-left:auto;font-size:10px;text-transform:uppercase;letter-spacing:.05em;background:#2a2a2a;color:var(--brand);padding:2px 7px;border-radius:99px}
 .soon-item:hover{background:var(--dark2);color:#ccc}
 .side-foot{margin-top:auto;width:100%;padding:0;gap:8px;align-items:stretch}
-.upgrade{display:flex;justify-content:space-between;align-items:center;width:100%;background:#1f1f1f;border:1px solid #3a3a3a;color:#fff;border-radius:12px;padding:11px 14px;font:600 14px var(--font);cursor:pointer}
+.upgrade{display:flex;justify-content:space-between;align-items:center;width:100%;background:#0d0d0d;border:1px solid #2e2e2e;color:#fff;border-radius:12px;padding:11px 14px;font:600 14px var(--font);cursor:pointer}
 .upgrade span{background:var(--brand);color:#111;border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
 .upgrade:hover{border-color:var(--brand)}
 .user{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#eee;padding:8px;border-radius:12px;cursor:pointer;text-align:left;font:inherit}
@@ -294,3 +294,7 @@ tr.clickable{cursor:pointer}tr.clickable:hover td{background:var(--glow)}.seg-ic
 
 /* stacking: overlay 20 < plans/picker/preview 22 < palette 25 < dialog 30 < toasts 40 */
 #plans,#picker,#post-preview{z-index:22}
+
+/* sidebar + page frame: true black */
+.side,body{background:#000}
+.search{border-color:#2e2e2e}.soon-item small{background:#1a1a1a}
