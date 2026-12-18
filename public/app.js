@@ -470,7 +470,8 @@ function renderAll() {
 
 async function main() {
   hydrate();
-  const store = ctx.store = firebaseConfig ? await makeFirebaseStore() : makeDemoStore();
+  const useFirebase = firebaseConfig && new URLSearchParams(location.search).get('demo') !== '1';
+  const store = ctx.store = useFirebase ? await makeFirebaseStore() : makeDemoStore();
   $('#btn-signin').onclick = () => store.signIn();
   let started = false;
   store.onAuth((user) => {

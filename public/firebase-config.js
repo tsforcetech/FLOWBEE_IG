@@ -1,4 +1,10 @@
-// Paste your Firebase web app config here (Console → Project settings → Your apps).
-// While this is null the app runs in DEMO MODE (data kept in localStorage, nothing is sent).
-export const firebaseConfig = null;
-// export const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+// Firebase web app config (public identifiers, safe to commit; access is enforced by Firestore rules + Auth).
+// Set to null to force DEMO MODE. Any page can also be opened in demo mode with ?demo=1
+export const firebaseConfig = {
+  apiKey: 'AIzaSyCPtECpfPX2Yxk9eMTyYirs-rapWlJJ2Pc',
+  authDomain: 'flowbeeig.firebaseapp.com',
+  projectId: 'flowbeeig',
+  storageBucket: 'flowbeeig.firebasestorage.app',
+  messagingSenderId: '435085636776',
+  appId: '1:435085636776:web:f3354828788da750fbbe9d',
+};
