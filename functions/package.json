@@ -3,7 +3,7 @@
   "private": true,
   "main": "index.js",
   "engines": { "node": "20" },
-  "scripts": { "test": "node test/match.test.js && node test/payload.test.js" },
+  "scripts": { "test": "node test/match.test.js && node test/payload.test.js && node test/route.test.js" },
   "dependencies": {
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.1.0"

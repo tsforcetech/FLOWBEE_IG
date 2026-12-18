@@ -4,6 +4,7 @@ const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { matches, render, pickReply } = require('./lib/match');
 const { buildMessage } = require('./lib/payload');
+const { classifyMessage } = require('./lib/route');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -79,7 +80,7 @@ exports.igCallback = onRequest({ secrets: [IG_APP_SECRET] }, async (req, res) =>
     });
 
     // subscribe this account to webhook events
-    await fetch(`${GRAPH}/me/subscribed_apps?subscribed_fields=comments,messages&access_token=${long.access_token}`, { method: 'POST' });
+    await fetch(`${GRAPH}/me/subscribed_apps?subscribed_fields=comments,live_comments,messages&access_token=${long.access_token}`, { method: 'POST' });
     res.redirect(`${APP_URL.value()}/?connect=ok`);
   } catch (e) {
     console.error(e);
@@ -107,7 +108,8 @@ exports.webhook = onRequest({ secrets: [IG_APP_SECRET, IG_VERIFY_TOKEN] }, async
     for (const entry of req.body.entry || []) {
       const igId = String(entry.id);
       for (const ch of entry.changes || []) {
-        if (ch.field === 'comments') await handleComment(igId, ch.value);
+        if (ch.field === 'comments') await handleComment(igId, ch.value, 'comment');
+        if (ch.field === 'live_comments') await handleComment(igId, ch.value, 'live');
       }
       for (const m of entry.messaging || []) {
         await handleDm(igId, m);
@@ -131,22 +133,22 @@ async function firstSeen(key) {
   catch (e) { if (e.code === 6) return false; throw e; }
 }
 
-async function handleComment(igId, c) {
+async function handleComment(igId, c, trigger = 'comment') {
   if (!c?.id || !c.text) return;
   if (String(c.from?.id) === igId) return; // ignore our own public replies (avoids loops)
-  if (!(await firstSeen(`c_${c.id}`))) return;
+  if (!(await firstSeen(`${trigger}_${c.id}`))) return;
 
-  const auto = (await getAutomations(igId, 'comment')).find((a) =>
-    (!a.mediaId || a.mediaId === c.media?.id) && matches(c.text, a.keywords, a.matchType));
+  const auto = (await getAutomations(igId, trigger)).find((a) =>
+    (trigger === 'live' || !a.mediaId || a.mediaId === c.media?.id) && matches(c.text, a.keywords, a.matchType));
   if (!auto) return;
 
   const token = await tokenFor(igId);
   const vars = { name: c.from?.username || '', username: c.from?.username || '' };
   const result = await send(token, { comment_id: c.id }, buildMessage(auto, vars));
-  await log(auto, igId, 'comment', c.from?.username, result, c.text);
+  await log(auto, igId, trigger, c.from?.username, result, c.text);
 
   const reply = pickReply(auto.publicReplies);
-  if (reply && result.ok) {
+  if (trigger === 'comment' && reply && result.ok) {
     await fetch(`${GRAPH}/${c.id}/replies?message=${encodeURIComponent(render(reply, vars))}&access_token=${token}`, { method: 'POST' })
       .catch((e) => console.error('public reply failed', e));
   }
@@ -157,12 +159,13 @@ async function handleDm(igId, m) {
   if (!text || m.message.is_echo || String(m.sender?.id) === igId) return;
   if (!(await firstSeen(`m_${m.message.mid}`))) return;
 
-  const auto = (await getAutomations(igId, 'dm')).find((a) => matches(text, a.keywords, a.matchType));
+  const kind = classifyMessage(m); // 'dm' or 'story'
+  const auto = (await getAutomations(igId, kind)).find((a) => matches(text, a.keywords, a.matchType));
   if (!auto) return;
 
   const token = await tokenFor(igId);
   const result = await send(token, { id: m.sender.id }, buildMessage(auto, {}));
-  await log(auto, igId, 'dm', m.sender.id, result, text);
+  await log(auto, igId, kind, m.sender.id, result, text);
 }
 
 async function tokenFor(igId) {

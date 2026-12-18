@@ -13,6 +13,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['ownerUid','igUserId','name','trigger','mediaId','keywords','matchType','dmMessage','buttons','publicReplies','enabled','stats','createdAt'])
         && request.resource.data.stats.triggered == 0 && request.resource.data.stats.sent == 0
+        && request.resource.data.trigger in ['comment','story','live','dm']
         && request.resource.data.keywords.size() <= 20
         && request.resource.data.dmMessage.size() <= 1000
         && request.resource.data.buttons.size() <= 3;

@@ -9,20 +9,27 @@
 </head>
 <body>
 <div id="login" class="login hidden">
-  <div class="card login-card">
-    <div class="logo"><img class="logo-img" src="assets/logo.png" alt="flowbee.io"></div>
+  <div class="login-card">
+    <img class="logo-img big" src="assets/logo.png" alt="flowbee.io">
     <h2>The Instagram <span class="green">DM</span> Growth Engine.</h2>
-    <p class="muted">Turn comments and DMs into automatic conversations. Reply instantly, on the official API.</p>
+    <p class="muted">Turn comments, stories and DMs into automatic conversations. Reply instantly, on the official API.</p>
     <button class="btn primary big" id="btn-signin">Continue with Google</button>
   </div>
 </div>
 
 <div id="app" class="app hidden">
   <aside class="side">
-    <div class="logo"><img class="logo-img" src="assets/logo.png" alt="flowbee.io"></div>
+    <img class="logo-img" src="assets/logo-yellow-flat.png" alt="flowbee.io">
+    <div class="search"><span>🔍</span> Search <kbd>⌘K</kbd></div>
     <nav>
-      <a href="#automations" data-nav="automations">⚡ Automations</a>
-      <a href="#activity" data-nav="activity">🕑 Activity</a>
+      <a href="#automations" data-side="autodm"><i>💬</i> AutoDM</a>
+      <a href="#leads" data-side="leads"><i>👥</i> Leads</a>
+    </nav>
+    <div class="side-label">Coming soon</div>
+    <nav class="soon">
+      <span><i>🧩</i> Flows</span>
+      <span><i>🤖</i> AI replies</span>
+      <span><i>💳</i> Payments</span>
     </nav>
     <div class="side-foot">
       <div id="mode-badge" class="badge"></div>
@@ -30,22 +37,46 @@
     </div>
   </aside>
 
-  <main>
-    <div id="banner" class="banner hidden"></div>
-    <section id="view-automations">
-      <header class="head">
-        <div><h1>Instagram <span class="green">DM</span> Automations</h1><p class="muted">Reply automatically when someone comments a keyword or DMs you.</p></div>
-        <div class="row">
-          <div id="account-chip"></div>
-          <button class="btn primary" id="btn-new">+ New automation</button>
+  <main class="panel">
+    <header class="top">
+      <h1>AutoDM</h1>
+      <button class="btn primary" id="btn-new">＋ Create Automation</button>
+    </header>
+
+    <div id="connect-card" class="connect"></div>
+
+    <div id="view-autodm">
+      <div class="pills" id="main-tabs">
+        <a href="#automations" data-tab="automations">💬 Automations</a>
+        <a href="#activity" data-tab="activity">🕑 Activity</a>
+        <a href="#settings" data-tab="settings">⚙️ Settings</a>
+      </div>
+
+      <section id="view-automations">
+        <div class="stats" id="stats"></div>
+        <div class="card box">
+          <h2>Jump right in and automate your Instagram</h2>
+          <div class="subtabs" id="subtabs">
+            <button data-t="comment">Posts/Reels</button>
+            <button data-t="story">Stories</button>
+            <button data-t="live">IG Live</button>
+            <button data-t="dm">DMs</button>
+          </div>
+          <div id="tab-body"></div>
         </div>
-      </header>
-      <div class="stats" id="stats"></div>
-      <div id="list" class="list"></div>
-    </section>
-    <section id="view-activity" class="hidden">
-      <header class="head"><div><h1>Activity</h1><p class="muted">Every DM the bot tried to send.</p></div></header>
-      <div class="card table-wrap"><table id="log-table"></table></div>
+      </section>
+
+      <section id="view-activity" class="hidden">
+        <div class="card table-wrap"><table id="log-table"></table></div>
+      </section>
+
+      <section id="view-settings" class="hidden">
+        <div class="card box" id="settings-box"></div>
+      </section>
+    </div>
+
+    <section id="view-leads" class="hidden">
+      <div class="card table-wrap"><table id="leads-table"></table></div>
     </section>
   </main>
 </div>
@@ -58,7 +89,9 @@
         <label>Name<input name="name" required maxlength="60" placeholder="Free guide giveaway"></label>
         <label>Trigger
           <div class="seg" id="seg-trigger">
-            <button type="button" data-v="comment" class="on">💬 Comment on post/reel</button>
+            <button type="button" data-v="comment">💬 Post/Reel comment</button>
+            <button type="button" data-v="story">📸 Story reply</button>
+            <button type="button" data-v="live">🔴 IG Live comment</button>
             <button type="button" data-v="dm">✉️ Incoming DM</button>
           </div>
         </label>

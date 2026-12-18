@@ -31,6 +31,10 @@ Firebase Hosting + Cloud Functions (v2) + Firestore + Auth (Google).
 ## Buttons
 An automation can add up to 3 link buttons (Instagram *button template*: text ≤ 640 chars, button title ≤ 20). Without buttons it sends plain text.
 
+## Triggers
+`comment` (post/reel comments → private reply), `story` (story replies), `live` (IG Live comments, only while broadcasting), `dm` (incoming DMs).
+Subscribe webhook fields: `comments`, `live_comments`, `messages`.
+
 ## Roadmap
 2. Quick replies / postback buttons · 3. Follow-gate · 4. Story-reply & Live triggers · 5. Multi-step flows
 6. Scheduled token refresh (60-day tokens) · 7. Stripe plans · 8. Flowbee theme swap (edit CSS vars at top of `style.css`)

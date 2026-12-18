@@ -1,4 +1,3 @@
-// flowbee.io · Instagram DM automation preview
 import { firebaseConfig } from './firebase-config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -41,7 +40,8 @@ function makeDemoStore() {
   const seed = () => ({
     signedIn: false, connected: true,
     automations: [{ id: 'a1', name: 'Free guide giveaway', trigger: 'comment', mediaId: '', keywords: ['guide', 'link'], matchType: 'contains',
-      dmMessage: "Hey {{name}}! 👋 Here's your free guide:", buttons: [{ title: 'Get the guide', url: 'https://example.com/guide' }], publicReplies: ['Check your DMs! 📩'], enabled: true, stats: { triggered: 42, sent: 40 } }],
+      dmMessage: "Hey {{name}}! 👋 Here's your free guide:", buttons: [{ title: 'Get the guide', url: 'https://example.com/guide' }], publicReplies: ['Check your DMs! 📩'], enabled: true, stats: { triggered: 42, sent: 40 } },
+      { id: 'a2', name: 'Story replies', trigger: 'story', mediaId: '', keywords: [], matchType: 'contains', dmMessage: 'Thanks for replying to my story! 🐝', buttons: [], publicReplies: [], enabled: true, stats: { triggered: 7, sent: 7 } }],
     logs: [
       { id: 'l1', type: 'comment', who: 'asha.k', automationName: 'Free guide giveaway', input: 'send me the guide pls', status: 'sent', createdAt: Date.now() - 6e4 * 5 },
       { id: 'l2', type: 'comment', who: 'rahul_m', automationName: 'Free guide giveaway', input: 'link', status: 'failed', error: 'User not found', createdAt: Date.now() - 6e4 * 90 },
@@ -65,16 +65,28 @@ function makeDemoStore() {
 
 // ---------------- UI ----------------
 let store, accounts = [], automations = [], logs = [];
+let subtab = 'comment', trigger = 'comment';
 
-function renderAccount() {
-  const el = $('#account-chip');
+const TRIGGERS = {
+  comment: { label: '💬 Comment', title: 'Turn your posts and reels into conversations', text: 'Automatically DM everyone who comments a keyword on your content and build real connections effortlessly.' },
+  story: { label: '📸 Story reply', title: 'Never leave a story reply on read', text: 'Send an instant DM when someone replies to your story.' },
+  live: { label: '🔴 IG Live', title: 'Capture leads while you are live', text: 'DM viewers who comment a keyword during your Instagram Live. Replies work only while the broadcast is running.' },
+  dm: { label: '✉️ Incoming DM', title: 'Answer DMs automatically', text: 'Reply instantly when someone messages you a keyword.' },
+};
+const ART = `<svg viewBox="0 0 466 266" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#FFC931"/><stop offset="1" stop-color="#FF8A00"/></linearGradient></defs>
+<rect width="466" height="266" fill="url(#g)"/><rect x="150" y="20" width="166" height="260" rx="22" fill="#111"/><rect x="158" y="32" width="150" height="240" rx="14" fill="#fff"/>
+<rect x="172" y="52" width="80" height="26" rx="13" fill="#EFEFEF"/><rect x="214" y="90" width="82" height="40" rx="14" fill="#FFC931"/><rect x="214" y="138" width="82" height="22" rx="11" fill="#fff" stroke="#111" stroke-width="2"/>
+<circle cx="140" cy="190" r="38" fill="#fff"/><path d="M122 182a18 16 0 1 1 8 14l-10 6 3-10a16 16 0 0 1-1-10z" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/></svg>`;
+
+const side = () => location.hash.slice(1) === 'leads' ? 'leads' : 'autodm';
+const view = () => ({ activity: 'activity', settings: 'settings', leads: 'leads' }[location.hash.slice(1)] || 'automations');
+
+function renderConnect() {
+  const el = $('#connect-card');
   el.innerHTML = accounts.length
-    ? `<span class="chip"><span class="dot"></span>@${esc(accounts[0].username)}</span>`
-    : `<button class="btn" id="btn-connect">Connect Instagram</button>`;
+    ? `<div class="cbar"><div class="cico">📸</div><div><small>✦ Instagram connected</small><b><span class="ok-dot"></span>@${esc(accounts[0].username)} is ready to send DMs</b></div></div>`
+    : `<div class="cbar"><div class="cico">📸</div><div><small>✦ Step 1</small><b>Connect your Instagram professional account to start sending DMs</b></div><button class="btn primary" id="btn-connect">Connect Instagram →</button></div>`;
   $('#btn-connect')?.addEventListener('click', () => store.connect());
-  const b = $('#banner');
-  if (!accounts.length) { b.classList.remove('hidden'); b.textContent = 'Connect your Instagram professional account to start sending DMs.'; }
-  else b.classList.add('hidden');
 }
 
 function renderAutomations() {
@@ -82,65 +94,94 @@ function renderAutomations() {
   const trig = sum('triggered'), sent = sum('sent');
   $('#stats').innerHTML = [[automations.filter((a) => a.enabled).length, 'Active automations'], [trig, 'Triggered'], [trig ? Math.round((sent / trig) * 100) + '%' : '–', 'Delivered']]
     .map(([n, l]) => `<div class="card stat"><b>${n}</b><span>${l}</span></div>`).join('');
-  $('#list').innerHTML = automations.length ? automations.map((a) => `
-    <div class="card auto">
-      <div>
-        <h3>${esc(a.name)}</h3>
-        <div class="tags">
-          <span class="tag">${a.trigger === 'dm' ? '✉️ Incoming DM' : '💬 Comment' + (a.mediaId ? ' · specific post' : ' · any post')}</span>
-          ${(a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>'}
-          ${(a.buttons || []).length ? `<span class="tag">🔗 ${a.buttons.length} button${a.buttons.length > 1 ? 's' : ''}</span>` : ''}
-          <span class="tag">${a.stats?.sent || 0} sent</span>
-        </div>
-      </div>
-      <div class="row"><button class="switch ${a.enabled ? 'on' : ''}" data-toggle="${a.id}" aria-label="toggle"></button>
-        <button class="mini" data-del="${a.id}">Delete</button></div>
-    </div>`).join('') : `<div class="card empty">No automations yet. Create your first one 👆</div>`;
+  document.querySelectorAll('#subtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === subtab));
+  const items = automations.filter((a) => a.trigger === subtab), T = TRIGGERS[subtab];
+  $('#tab-body').innerHTML = items.length
+    ? `<div class="list">${items.map(autoCard).join('')}</div><div class="addrow"><button class="btn" data-setup>＋ Add another</button></div>`
+    : `<div class="empty">${ART}<h3>${T.title}</h3><p>${T.text}</p><button class="btn primary" data-setup>Setup automation</button></div>`;
 }
+const autoCard = (a) => `
+  <div class="card auto">
+    <div><h3>${esc(a.name)}</h3>
+      <div class="tags">
+        ${a.trigger === 'comment' ? `<span class="tag">${a.mediaId ? 'specific post' : 'any post'}</span>` : ''}
+        ${(a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>'}
+        ${(a.buttons || []).length ? `<span class="tag">🔗 ${a.buttons.length} button${a.buttons.length > 1 ? 's' : ''}</span>` : ''}
+        <span class="tag">${a.stats?.sent || 0} sent</span>
+      </div></div>
+    <div class="row"><button class="switch ${a.enabled ? 'on' : ''}" data-toggle="${a.id}" aria-label="toggle"></button>
+      <button class="mini" data-del="${a.id}">Delete</button></div>
+  </div>`;
 
 function renderLogs() {
-  $('#log-table').innerHTML = `<tr><th>When</th><th>Automation</th><th>User</th><th>Said</th><th>Status</th></tr>` +
-    (logs.map((l) => `<tr><td>${new Date(l.createdAt).toLocaleString()}</td><td>${esc(l.automationName)}</td><td>${esc(l.who || '')}</td>
+  $('#log-table').innerHTML = `<tr><th>When</th><th>Type</th><th>Automation</th><th>User</th><th>Said</th><th>Status</th></tr>` +
+    (logs.map((l) => `<tr><td>${new Date(l.createdAt).toLocaleString()}</td><td>${TRIGGERS[l.type]?.label || esc(l.type)}</td><td>${esc(l.automationName)}</td><td>${esc(l.who || '')}</td>
       <td>${esc(l.input)}</td><td class="st ${l.status}">${l.status}${l.error ? ' · ' + esc(l.error) : ''}</td></tr>`).join('') ||
-      `<tr><td colspan="5" class="muted">Nothing yet.</td></tr>`);
+      `<tr><td colspan="6" class="muted">Nothing yet. Activity shows up here when someone triggers an automation.</td></tr>`);
+}
+
+function renderLeads() {
+  const by = new Map();
+  [...logs].sort((a, b) => a.createdAt - b.createdAt).forEach((l) => {
+    const k = l.who || 'unknown', e = by.get(k) || { who: k, n: 0 };
+    by.set(k, { ...e, n: e.n + 1, last: l.input, auto: l.automationName, at: l.createdAt });
+  });
+  const rows = [...by.values()].sort((a, b) => b.at - a.at);
+  $('#leads-table').innerHTML = `<tr><th>User</th><th>Messages</th><th>Last said</th><th>Automation</th><th>Last seen</th></tr>` +
+    (rows.map((r) => `<tr><td><b>${esc(r.who)}</b></td><td>${r.n}</td><td>${esc(r.last)}</td><td>${esc(r.auto)}</td><td>${new Date(r.at).toLocaleString()}</td></tr>`).join('') ||
+      `<tr><td colspan="5" class="muted">No leads yet. Everyone who triggers an automation lands here.</td></tr>`);
+}
+
+function renderSettings() {
+  const origin = location.origin;
+  $('#settings-box').innerHTML = `<h2>Settings</h2>
+    <div class="kv">
+      <div>Instagram account</div><div>${accounts.length ? '<span class="ok-dot"></span>@' + esc(accounts[0].username) : 'Not connected'}</div>
+      <div>Mode</div><div>${store.demo ? 'Demo — data stays in this browser, no real DMs are sent' : 'Live'}</div>
+      <div>Webhook URL</div><div><code>${esc(origin)}/api/webhook</code></div>
+      <div>OAuth redirect</div><div><code>${esc(origin)}/api/ig/callback</code></div>
+      <div>Webhook fields</div><div><code>comments</code> <code>live_comments</code> <code>messages</code></div>
+    </div>
+    <div class="addrow" style="text-align:left">${accounts.length ? '' : '<button class="btn primary" id="btn-connect2">Connect Instagram</button>'}</div>`;
+  $('#btn-connect2')?.addEventListener('click', () => store.connect());
 }
 
 function route() {
-  const v = location.hash.slice(1) === 'activity' ? 'activity' : 'automations';
-  ['automations', 'activity'].forEach((n) => $('#view-' + n).classList.toggle('hidden', n !== v));
-  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === v));
+  const v = view();
+  $('#view-autodm').classList.toggle('hidden', v === 'leads');
+  $('#view-leads').classList.toggle('hidden', v !== 'leads');
+  $('.top h1').textContent = v === 'leads' ? 'Leads' : 'AutoDM';
+  ['automations', 'activity', 'settings'].forEach((n) => $('#view-' + n).classList.toggle('hidden', n !== v));
+  document.querySelectorAll('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === v));
+  document.querySelectorAll('[data-side]').forEach((a) => a.classList.toggle('on', a.dataset.side === side()));
 }
 
 // ----- modal -----
-let trigger = 'comment';
 const form = () => $('#form');
-// "Title | https://url" per line -> [{title, url}] (max 3, http(s) only, title <= 20)
 const parseButtons = (s) => s.split('\n').map((l) => l.split('|').map((x) => x.trim()))
   .filter(([t, u]) => t && /^https?:\/\/\S+$/i.test(u || '')).slice(0, 3).map(([title, url]) => ({ title: title.slice(0, 20), url }));
 
 function preview() {
   const f = form(), kw = f.keywords.value.split(',')[0].trim();
-  const msg = f.dmMessage.value.replace(/\{\{\s*name\s*\}\}/g, 'asha.k');
+  $('#pv-dm').textContent = f.dmMessage.value.replace(/\{\{\s*name\s*\}\}/g, 'asha.k');
   $('#pv-btns').innerHTML = parseButtons(f.buttons.value).map((b) => `<div class="pv-btn">${esc(b.title)}</div>`).join('');
-  $('#pv-trigger').textContent = kw || (trigger === 'dm' ? 'Hi' : 'Nice post!');
-  $('#pv-dm').textContent = msg;
+  $('#pv-trigger').textContent = kw || ({ dm: 'Hi', story: '🔥🔥', live: 'link', comment: 'Nice post!' }[trigger]);
   $('#pv-user').textContent = accounts[0]?.username || 'your_account';
 }
 function setTrigger(t) {
   trigger = t;
   document.querySelectorAll('#seg-trigger button').forEach((b) => b.classList.toggle('on', b.dataset.v === t));
-  $('#media-field').classList.toggle('hidden', t === 'dm');
-  $('#reply-field').classList.toggle('hidden', t === 'dm');
+  $('#media-field').classList.toggle('hidden', t !== 'comment');
+  $('#reply-field').classList.toggle('hidden', t !== 'comment');
   preview();
 }
-const openModal = () => { form().reset(); setTrigger('comment'); $('#modal').classList.remove('hidden'); preview(); };
+const openModal = (t = subtab) => { form().reset(); setTrigger(t); $('#modal').classList.remove('hidden'); preview(); };
 const closeModal = () => $('#modal').classList.add('hidden');
 
 async function submit(e) {
   e.preventDefault();
   if (!accounts.length) { alert('Connect your Instagram account first.'); return; }
-  const f = form();
-  const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+  const f = form(), lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
   await store.saveAutomation({
     igUserId: accounts[0].igUserId || accounts[0].id,
     name: f.name.value.trim(), trigger,
@@ -150,17 +191,19 @@ async function submit(e) {
     publicReplies: trigger === 'comment' ? lines(f.publicReplies.value) : [],
     enabled: true,
   });
-  closeModal();
+  subtab = trigger; closeModal(); renderAutomations();
 }
 
 function wire() {
-  $('#btn-new').onclick = openModal;
+  $('#btn-new').onclick = () => openModal(subtab);
   $('#btn-cancel').onclick = closeModal;
   $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') closeModal(); });
   $('#form').addEventListener('input', preview);
   $('#form').addEventListener('submit', submit);
   document.querySelectorAll('#seg-trigger button').forEach((b) => (b.onclick = () => setTrigger(b.dataset.v)));
-  $('#list').addEventListener('click', (e) => {
+  $('#subtabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { subtab = b.dataset.t; renderAutomations(); } });
+  $('#tab-body').addEventListener('click', (e) => {
+    if (e.target.closest('[data-setup]')) return openModal(subtab);
     const t = e.target.closest('[data-toggle]'), d = e.target.closest('[data-del]');
     if (t) store.setEnabled(t.dataset.toggle, !t.classList.contains('on'));
     if (d && confirm('Delete this automation?')) store.remove(d.dataset.del);
@@ -172,17 +215,18 @@ function wire() {
 async function main() {
   store = firebaseConfig ? await makeFirebaseStore() : makeDemoStore();
   $('#btn-signin').onclick = () => store.signIn();
+  let started = false;
   store.onAuth((user) => {
     $('#login').classList.toggle('hidden', !!user);
     $('#app').classList.toggle('hidden', !user);
-    if (!user) return;
+    if (!user || started) return;
+    started = true;
     $('#mode-badge').textContent = store.demo ? 'Demo mode · local only' : 'Live';
     wire(); route();
-    store.watchAccounts((l) => { accounts = l; renderAccount(); });
+    store.watchAccounts((l) => { accounts = l; renderConnect(); renderSettings(); });
     store.watchAutomations((l) => { automations = l; renderAutomations(); });
-    store.watchLogs((l) => { logs = l; renderLogs(); });
-    const c = new URLSearchParams(location.search).get('connect');
-    if (c === 'error') alert('Instagram connection failed. Check the function logs.');
+    store.watchLogs((l) => { logs = l; renderLogs(); renderLeads(); });
+    if (new URLSearchParams(location.search).get('connect') === 'error') alert('Instagram connection failed. Check the function logs.');
   });
 }
 main();
