@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DM Automation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <div class="card login-card">
+    <div class="logo">◆ <b>DM</b>Automation</div>
+    <p class="muted">Turn Instagram comments and DMs into automatic conversations.</p>
+    <button class="btn primary big" id="btn-signin">Continue with Google</button>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="side">
+    <div class="logo">◆ <b>DM</b>Automation</div>
+    <nav>
+      <a href="#automations" data-nav="automations">⚡ Automations</a>
+      <a href="#activity" data-nav="activity">🕑 Activity</a>
+    </nav>
+    <div class="side-foot">
+      <div id="mode-badge" class="badge"></div>
+      <button class="link" id="btn-signout">Sign out</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="banner" class="banner hidden"></div>
+    <section id="view-automations">
+      <header class="head">
+        <div><h1>Automations</h1><p class="muted">Reply automatically when someone comments a keyword or DMs you.</p></div>
+        <div class="row">
+          <div id="account-chip"></div>
+          <button class="btn primary" id="btn-new">+ New automation</button>
+        </div>
+      </header>
+      <div class="stats" id="stats"></div>
+      <div id="list" class="list"></div>
+    </section>
+    <section id="view-activity" class="hidden">
+      <header class="head"><div><h1>Activity</h1><p class="muted">Every DM the bot tried to send.</p></div></header>
+      <div class="card table-wrap"><table id="log-table"></table></div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-form">
+      <h2 id="modal-title">New automation</h2>
+      <form id="form">
+        <label>Name<input name="name" required maxlength="60" placeholder="Free guide giveaway"></label>
+        <label>Trigger
+          <div class="seg" id="seg-trigger">
+            <button type="button" data-v="comment" class="on">💬 Comment on post/reel</button>
+            <button type="button" data-v="dm">✉️ Incoming DM</button>
+          </div>
+        </label>
+        <label id="media-field">Post / Reel ID <span class="muted">(blank = any post)</span>
+          <input name="mediaId" placeholder="e.g. 17912345678901234">
+        </label>
+        <label>Keywords <span class="muted">(comma separated · blank = anything)</span>
+          <input name="keywords" placeholder="guide, link, price">
+        </label>
+        <label>Match
+          <select name="matchType"><option value="contains">Contains the word</option><option value="exact">Exact match only</option></select>
+        </label>
+        <label>DM message <span class="muted">use {{name}} for their username</span>
+          <textarea name="dmMessage" rows="4" required maxlength="1000">Hey {{name}}! 👋 Thanks for your interest — here's the link you asked for:</textarea>
+        </label>
+        <label>Link <span class="muted">(optional, added under the message)</span>
+          <input name="linkUrl" type="url" placeholder="https://">
+        </label>
+        <label id="reply-field">Public comment replies <span class="muted">(one per line, picked at random)</span>
+          <textarea name="publicReplies" rows="2" placeholder="Check your DMs! 📩&#10;Sent you a message 🙌"></textarea>
+        </label>
+        <div class="row end">
+          <button type="button" class="btn" id="btn-cancel">Cancel</button>
+          <button class="btn primary" type="submit">Save &amp; turn on</button>
+        </div>
+      </form>
+    </div>
+    <div class="sheet-preview">
+      <div class="phone">
+        <div class="phone-top"><span class="avatar"></span><b id="pv-user">your_account</b></div>
+        <div class="chat">
+          <div class="bubble them" id="pv-trigger">guide</div>
+          <div class="bubble me" id="pv-dm"></div>
+        </div>
+      </div>
+      <p class="muted center">Live preview</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

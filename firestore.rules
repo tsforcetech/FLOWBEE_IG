@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Connected IG accounts: owner can read (no tokens here), only server writes.
+    match /accounts/{id} {
+      allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow write: if false;
+    }
+    // Automations: owner full control, but cannot reassign ownership or fake stats.
+    match /automations/{id} {
+      allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid','igUserId','name','trigger','mediaId','keywords','matchType','dmMessage','linkUrl','publicReplies','enabled','stats','createdAt'])
+        && request.resource.data.stats.triggered == 0 && request.resource.data.stats.sent == 0
+        && request.resource.data.keywords.size() <= 20
+        && request.resource.data.dmMessage.size() <= 1000;
+      allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.stats == resource.data.stats;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+    match /logs/{id} {
+      allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow write: if false;
+    }
+    // secrets (tokens) and processed (dedupe): server only
+    match /{other=**} { allow read, write: if false; }
+  }
+}

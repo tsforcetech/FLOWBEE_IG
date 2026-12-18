@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      { "source": "/api/webhook", "function": "webhook" },
+      { "source": "/api/ig/callback", "function": "igCallback" }
+    ]
+  },
+  "functions": [{ "source": "functions", "codebase": "default", "runtime": "nodejs20" }],
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" }
+}

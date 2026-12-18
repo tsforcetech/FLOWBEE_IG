@@ -1,0 +1,13 @@
+const assert = require('assert');
+const { matches, render } = require('../lib/match');
+assert(matches('Send me the GUIDE please', ['guide']));
+assert(matches('guide!', ['guide']));
+assert(!matches('guidebook', ['guide']), 'whole-word only');
+assert(matches('price', ['link', 'price']));
+assert(!matches('hello', ['link']));
+assert(matches('anything', []), 'no keywords = all');
+assert(matches('LINK', ['link'], 'exact'));
+assert(!matches('link pls', ['link'], 'exact'));
+assert(!matches('', ['link']));
+assert.strictEqual(render('Hi {{name}}!', { name: 'Asha' }), 'Hi Asha!');
+console.log('match tests passed');
