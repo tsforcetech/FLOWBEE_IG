@@ -1,10 +1,10 @@
 /* ===== THEME: flowbee.io (sampled from the site) + SuperProfile-style clean layout ===== */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 :root{
-  --brand:#FFD60A;        /* flowbee yellow */
-  --brand-deep:#F2C200;   /* yellow shadow */
+  --brand:#FFC931;        /* flowbee yellow (from logo) */
+  --brand-deep:#E5AC14;   /* yellow shadow */
   --brand-ink:#111111;
-  --brand-soft:#FFF8D6;
+  --brand-soft:#FFF4D1;
   --green:#23D466;        /* accent (whatsapp-green on the site) */
   --bg:#FFFFFF;
   --glow:#FAFCF0;
@@ -140,3 +140,6 @@ input:focus,textarea:focus,select:focus{outline:0;border-color:#111;box-shadow:3
 th{letter-spacing:.06em}
 .st.sent{color:var(--ok)}
 @media(max-width:800px){.side{border-right:0;border-bottom:1px solid var(--line)}.login-card h2{font-size:34px}}
+
+.logo-img{height:30px;width:auto;display:block}
+.login-card .logo-img{height:44px}
