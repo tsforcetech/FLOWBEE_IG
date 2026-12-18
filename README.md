@@ -35,6 +35,9 @@ An automation can add up to 3 link buttons (Instagram *button template*: text �
 `comment` (post/reel comments → private reply), `story` (story replies), `live` (IG Live comments, only while broadcasting), `dm` (incoming DMs).
 Subscribe webhook fields: `comments`, `live_comments`, `messages`.
 
-## Roadmap
+## Plan
+See [`PLAN.md`](PLAN.md) for the full feature list, phases and architecture, and [`UI_STANDARDS.md`](UI_STANDARDS.md) for UI rules.
+
+## Roadmap (short)
 2. Quick replies / postback buttons · 3. Follow-gate · 4. Story-reply & Live triggers · 5. Multi-step flows
 6. Scheduled token refresh (60-day tokens) · 7. Stripe plans · 8. Flowbee theme swap (edit CSS vars at top of `style.css`)

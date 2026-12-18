@@ -22,6 +22,14 @@ service cloud.firestore {
         && request.resource.data.stats == resource.data.stats;
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
     }
+    // Per-user preferences. Plan/billing fields are server-written only.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['notify']);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notify']);
+    }
     match /logs/{id} {
       allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
       allow write: if false;

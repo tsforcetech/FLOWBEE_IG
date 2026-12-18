@@ -20,38 +20,36 @@
 <div id="app" class="app hidden">
   <aside class="side">
     <img class="logo-img" src="assets/logo-yellow-flat.png" alt="flowbee.io">
-    <div class="search"><span>🔍</span> Search <kbd>⌘K</kbd></div>
-    <nav>
+    <button class="search" id="btn-search" type="button"><span>🔍</span> Search <kbd>⌘K</kbd></button>
+    <nav id="side-nav">
+      <a href="#home" data-side="home"><i>🏠</i> Home</a>
       <a href="#automations" data-side="autodm"><i>💬</i> AutoDM</a>
+      <a href="#posts" data-side="posts"><i>🎞️</i> Posts &amp; Reels</a>
       <a href="#leads" data-side="leads"><i>👥</i> Leads</a>
-    </nav>
-    <div class="side-label">Coming soon</div>
-    <nav class="soon">
-      <span><i>🧩</i> Flows</span>
-      <span><i>🤖</i> AI replies</span>
-      <span><i>💳</i> Payments</span>
+      <div class="side-label">Coming soon</div>
+      <button class="soon-item" data-soon="inbox"><i>📥</i> Inbox <small>Soon</small></button>
+      <button class="soon-item" data-soon="comments"><i>🗨️</i> Comments <small>Soon</small></button>
+      <button class="soon-item" data-soon="scheduler"><i>🗓️</i> Scheduler <small>Soon</small></button>
+      <button class="soon-item" data-soon="audit"><i>📊</i> Audit report <small>Soon</small></button>
     </nav>
     <div class="side-foot">
+      <button class="upgrade" id="btn-upgrade" type="button">Upgrade to Pro <span>↑</span></button>
+      <button class="user" id="user-card" type="button"></button>
       <div id="mode-badge" class="badge"></div>
-      <button class="link" id="btn-signout">Sign out</button>
     </div>
   </aside>
 
-  <main class="panel">
-    <header class="top">
-      <h1>AutoDM</h1>
-      <button class="btn primary" id="btn-new">＋ Create Automation</button>
-    </header>
+  <main class="panel" id="main">
+    <section id="view-home"></section>
 
-    <div id="connect-card" class="connect"></div>
-
-    <div id="view-autodm">
+    <section id="view-autodm" class="hidden">
+      <header class="top"><h1>AutoDM</h1><button class="btn primary" id="btn-new">＋ Create Automation</button></header>
+      <div id="connect-card" class="connect"></div>
       <div class="pills" id="main-tabs">
         <a href="#automations" data-tab="automations">💬 Automations</a>
         <a href="#activity" data-tab="activity">🕑 Activity</a>
-        <a href="#settings" data-tab="settings">⚙️ Settings</a>
+        <a href="#settings/connected">⚙️ Settings</a>
       </div>
-
       <section id="view-automations">
         <div class="stats" id="stats"></div>
         <div class="card box">
@@ -65,22 +63,17 @@
           <div id="tab-body"></div>
         </div>
       </section>
-
       <section id="view-activity" class="hidden">
         <div class="card table-wrap"><table id="log-table"></table></div>
       </section>
-
-      <section id="view-settings" class="hidden">
-        <div class="card box" id="settings-box"></div>
-      </section>
-    </div>
-
-    <section id="view-leads" class="hidden">
-      <div class="card table-wrap"><table id="leads-table"></table></div>
     </section>
+
+    <section id="view-posts" class="hidden"></section>
+    <section id="view-leads" class="hidden"></section>
   </main>
 </div>
 
+<!-- Create / edit automation -->
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="sheet">
     <div class="sheet-form">
@@ -95,9 +88,11 @@
             <button type="button" data-v="dm">✉️ Incoming DM</button>
           </div>
         </label>
-        <label id="media-field">Post / Reel ID <span class="muted">(blank = any post)</span>
-          <input name="mediaId" placeholder="e.g. 17912345678901234">
-        </label>
+        <div id="media-field" class="field">
+          <span class="lbl">Post / Reel</span>
+          <input type="hidden" name="mediaId">
+          <div class="picked" id="picked"></div>
+        </div>
         <label>Keywords <span class="muted">(comma separated · blank = anything)</span>
           <input name="keywords" placeholder="guide, link, price">
         </label>
@@ -132,6 +127,33 @@
     </div>
   </div>
 </div>
+
+<!-- Post / reel picker + preview -->
+<div id="picker" class="modal hidden" role="dialog" aria-modal="true" aria-label="Choose a post or reel"><div class="big-sheet" id="picker-sheet"></div></div>
+<div id="post-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Post preview"><div class="big-sheet pp" id="pp-sheet"></div></div>
+
+<!-- Settings (full screen) -->
+<div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Settings">
+  <header class="ov-top">
+    <h2>Settings</h2>
+    <label class="ov-search"><span>🔍</span><input id="settings-search" placeholder="Search settings" autocomplete="off"><kbd>⌘K</kbd></label>
+    <button class="x" id="settings-close" aria-label="Close settings">✕</button>
+  </header>
+  <div class="ov-body">
+    <nav id="settings-nav" class="ov-nav"></nav>
+    <div class="ov-main"><div id="settings-content" class="ov-col"></div></div>
+  </div>
+</div>
+
+<!-- Plans -->
+<div id="plans" class="modal hidden" role="dialog" aria-modal="true" aria-label="Plans"><div class="big-sheet plans-sheet" id="plans-sheet"></div></div>
+
+<!-- Command palette -->
+<div id="palette" class="modal hidden pal-wrap" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="palette"><input id="pal-input" placeholder="Search pages and actions…" autocomplete="off"><ul id="pal-list"></ul></div>
+</div>
+
+<!-- Confirm / info dialog -->
 <div id="dialog" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title">
   <div class="dlg">
     <div class="dlg-ico" id="dlg-ico">!</div>

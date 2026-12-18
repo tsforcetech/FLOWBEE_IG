@@ -196,3 +196,57 @@ async function log(auto, igId, type, who, result, input) {
     ...(result.ok ? { 'stats.sent': FieldValue.increment(1) } : {}),
   });
 }
+
+// ---------- 3. Account management ----------
+exports.disconnectInstagram = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  const id = String(req.data?.igUserId || '');
+  const acc = await db.doc(`accounts/${id}`).get();
+  if (!acc.exists || acc.data().ownerUid !== req.auth.uid) throw new HttpsError('permission-denied', 'Not your account');
+
+  // best effort: stop Meta sending us events for this account
+  try {
+    const t = (await db.doc(`secrets/${id}`).get()).data()?.accessToken;
+    if (t) await fetch(`${GRAPH}/me/subscribed_apps?access_token=${t}`, { method: 'DELETE' });
+  } catch (e) { console.error('unsubscribe failed', e); }
+
+  const batch = db.batch();
+  const autos = await db.collection('automations').where('igUserId', '==', id).get();
+  autos.forEach((d) => batch.update(d.ref, { enabled: false }));
+  batch.delete(db.doc(`accounts/${id}`));
+  batch.delete(db.doc(`secrets/${id}`));
+  await batch.commit();
+  return { ok: true, paused: autos.size };
+});
+
+exports.revokeSessions = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  await admin.auth().revokeRefreshTokens(req.auth.uid);
+  return { ok: true };
+});
+
+// ---------- 4. Posts & Reels ----------
+exports.listMedia = onCall(async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  const id = String(req.data?.igUserId || '');
+  const acc = await db.doc(`accounts/${id}`).get();
+  if (!acc.exists || acc.data().ownerUid !== req.auth.uid) throw new HttpsError('permission-denied', 'Not your account');
+  const token = (await db.doc(`secrets/${id}`).get()).data()?.accessToken;
+  if (!token) throw new HttpsError('failed-precondition', 'Reconnect Instagram');
+  const fields = 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count';
+  const r = await fetch(`${GRAPH}/me/media?fields=${fields}&limit=30&access_token=${token}`);
+  const body = await r.json();
+  if (!r.ok) throw new HttpsError('unavailable', body.error?.message || 'Instagram error');
+  const items = (body.data || []).map((m) => ({
+    id: m.id,
+    kind: m.media_product_type === 'REELS' || m.media_type === 'VIDEO' ? 'reel' : 'post',
+    caption: m.caption || '',
+    thumb: m.thumbnail_url || m.media_url || '',
+    videoUrl: m.media_type === 'VIDEO' ? m.media_url || '' : '',
+    permalink: m.permalink || '',
+    likes: m.like_count ?? 0,
+    comments: m.comments_count ?? 0,
+    at: m.timestamp ? Date.parse(m.timestamp) : 0,
+  }));
+  return { items };
+});
