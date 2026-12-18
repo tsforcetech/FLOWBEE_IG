@@ -1,18 +1,21 @@
-/* ===== THEME: swap these to match flowbee.io (placeholder palette) ===== */
+/* ===== THEME: flowbee.io (sampled from the site) + SuperProfile-style clean layout ===== */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 :root{
-  --brand:#F5B301;        /* primary accent */
-  --brand-ink:#1B1403;    /* text on brand */
-  --brand-soft:#FFF4D1;   /* tinted backgrounds */
-  --bg:#FFFBF0;           /* page background */
+  --brand:#FFD60A;        /* flowbee yellow */
+  --brand-deep:#F2C200;   /* yellow shadow */
+  --brand-ink:#111111;
+  --brand-soft:#FFF8D6;
+  --green:#23D466;        /* accent (whatsapp-green on the site) */
+  --bg:#FFFFFF;
+  --glow:#FAFCF0;
   --surface:#FFFFFF;
-  --ink:#1B1A17;          /* main text */
-  --muted:#7A7466;
-  --line:#EFE6CC;
-  --side:#17130A;         /* sidebar */
-  --side-ink:#F3EBD2;
-  --ok:#1F9D55; --bad:#D64545;
-  --radius:14px;
-  --font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ink:#111111;
+  --muted:#6B7280;
+  --line:#E7E9EE;
+  --side:#FFFFFF;
+  --ok:#16A34A; --bad:#DC2626;
+  --radius:18px;
+  --font:Poppins,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 var(--font);background:var(--bg);color:var(--ink)}
@@ -95,3 +98,45 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--brand);border-co
 
 .pv-btns{display:flex;flex-direction:column;gap:6px;align-self:flex-end;width:85%}
 .pv-btn{background:#fff;border:1px solid var(--brand);color:var(--ink);text-align:center;padding:8px;border-radius:12px;font:600 13px var(--font)}
+
+/* ---- flowbee look: pill buttons with black outline + hard shadow ---- */
+body{background:radial-gradient(1200px 500px at 85% -10%,var(--glow),transparent 70%),#fff;border-top:8px solid #3d3d3d;letter-spacing:-.005em}
+h1{font-weight:800;letter-spacing:-.02em;font-size:30px}
+.green{color:var(--green)}
+.logo{color:var(--ink);font-weight:700;font-size:22px;letter-spacing:-.03em}
+.logo b,.side .logo b{color:var(--ink);font-weight:700}.logo .dot2{color:var(--brand-deep)}
+.side .logo{color:var(--ink)}
+.btn{border:2px solid #111;border-radius:999px;background:#fff;box-shadow:3px 3px 0 #111;font-weight:600;padding:9px 20px;transition:transform .08s,box-shadow .08s}
+.btn:hover{border-color:#111;transform:translate(1px,1px);box-shadow:2px 2px 0 #111}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 #111}
+.btn.primary{background:var(--brand);border-color:#111;box-shadow:3px 3px 0 var(--brand-deep);color:#111}
+.btn.primary:hover{filter:none;box-shadow:2px 2px 0 var(--brand-deep)}
+.card{border-color:var(--line);box-shadow:0 1px 2px rgba(17,17,17,.04),0 8px 24px -12px rgba(17,17,17,.08)}
+.side{background:#fff;color:var(--ink);border-right:1px solid var(--line)}
+.side nav a{color:#444;opacity:1;font-weight:500;border:2px solid transparent;border-radius:999px;padding:9px 16px}
+.side nav a:hover{background:var(--glow);color:#111}
+.side nav a.on{background:var(--brand);border-color:#111;color:#111;font-weight:600;box-shadow:2px 2px 0 #111}
+.badge{background:var(--glow);color:#444;border:1px solid var(--line)}
+.link{color:var(--muted)}.link:hover{color:#111}
+.login{background:radial-gradient(900px 500px at 70% 20%,var(--glow),#fff 70%)}
+.login-card{box-shadow:none;border:0;background:transparent;max-width:520px;text-align:left}
+.login-card h2{font-size:44px;line-height:1.08;font-weight:800;letter-spacing:-.03em;margin:18px 0}
+.chip{border:2px solid #111;box-shadow:2px 2px 0 #111;font-weight:600}.dot{background:var(--green)}
+.tag{background:var(--glow);border-color:var(--line);color:#444}
+.tag.k{background:var(--brand);border:1.5px solid #111;color:#111}
+.switch{background:#D1D5DB;border:2px solid #111}.switch::after{top:1px;left:1px;background:#fff;border:2px solid #111;width:16px;height:16px}
+.switch.on{background:var(--green)}.switch.on::after{left:19px}
+.banner{background:var(--brand-soft);border:2px solid #111;box-shadow:3px 3px 0 #111;border-radius:var(--radius)}
+.stat b{font-weight:800}
+input,textarea,select{border:1.5px solid var(--line);border-radius:12px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:#111;box-shadow:3px 3px 0 var(--brand)}
+.seg button{border:2px solid #111;border-radius:999px;font-weight:600}
+.seg button.on{background:var(--brand);box-shadow:2px 2px 0 #111}
+.sheet{border:2px solid #111;box-shadow:8px 8px 0 #111;border-radius:24px}
+.sheet-preview{background:var(--glow)}
+.phone{border-color:#111}.avatar{background:var(--brand)}
+.bubble.me{background:var(--brand);color:#111}
+.pv-btn{border:2px solid #111;box-shadow:2px 2px 0 #111}
+th{letter-spacing:.06em}
+.st.sent{color:var(--ok)}
+@media(max-width:800px){.side{border-right:0;border-bottom:1px solid var(--line)}.login-card h2{font-size:34px}}
