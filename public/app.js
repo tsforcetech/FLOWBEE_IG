@@ -1,3 +1,4 @@
+// flowbee.io · Instagram DM automation preview
 import { firebaseConfig } from './firebase-config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
