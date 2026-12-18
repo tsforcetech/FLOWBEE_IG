@@ -72,8 +72,8 @@
         <label>DM message <span class="muted">use {{name}} for their username</span>
           <textarea name="dmMessage" rows="4" required maxlength="1000">Hey {{name}}! 👋 Thanks for your interest — here's the link you asked for:</textarea>
         </label>
-        <label>Link <span class="muted">(optional, added under the message)</span>
-          <input name="linkUrl" type="url" placeholder="https://">
+        <label>Buttons <span class="muted">(optional, max 3 · one per line: Title | https://link · title max 20 chars)</span>
+          <textarea name="buttons" rows="3" placeholder="Get the guide | https://example.com/guide&#10;Join community | https://example.com/join"></textarea>
         </label>
         <label id="reply-field">Public comment replies <span class="muted">(one per line, picked at random)</span>
           <textarea name="publicReplies" rows="2" placeholder="Check your DMs! 📩&#10;Sent you a message 🙌"></textarea>
@@ -90,6 +90,7 @@
         <div class="chat">
           <div class="bubble them" id="pv-trigger">guide</div>
           <div class="bubble me" id="pv-dm"></div>
+          <div class="pv-btns" id="pv-btns"></div>
         </div>
       </div>
       <p class="muted center">Live preview</p>

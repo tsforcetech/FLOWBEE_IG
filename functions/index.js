@@ -3,6 +3,7 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { matches, render, pickReply } = require('./lib/match');
+const { buildMessage } = require('./lib/payload');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -141,7 +142,7 @@ async function handleComment(igId, c) {
 
   const token = await tokenFor(igId);
   const vars = { name: c.from?.username || '', username: c.from?.username || '' };
-  const result = await send(token, { comment_id: c.id }, buildText(auto, vars));
+  const result = await send(token, { comment_id: c.id }, buildMessage(auto, vars));
   await log(auto, igId, 'comment', c.from?.username, result, c.text);
 
   const reply = pickReply(auto.publicReplies);
@@ -160,12 +161,9 @@ async function handleDm(igId, m) {
   if (!auto) return;
 
   const token = await tokenFor(igId);
-  const result = await send(token, { id: m.sender.id }, buildText(auto, {}));
+  const result = await send(token, { id: m.sender.id }, buildMessage(auto, {}));
   await log(auto, igId, 'dm', m.sender.id, result, text);
 }
-
-const buildText = (a, vars) =>
-  render(a.dmMessage, vars) + (a.linkUrl ? `\n\n${a.linkUrl}` : '');
 
 async function tokenFor(igId) {
   const s = await db.doc(`secrets/${igId}`).get();
@@ -173,11 +171,11 @@ async function tokenFor(igId) {
   return s.data().accessToken;
 }
 
-async function send(token, recipient, text) {
+async function send(token, recipient, message) {
   const r = await fetch(`${GRAPH}/me/messages?access_token=${token}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ recipient, message: { text } }),
+    body: JSON.stringify({ recipient, message }),
   });
   const body = await r.json().catch(() => ({}));
   return r.ok ? { ok: true } : { ok: false, error: body.error?.message || `HTTP ${r.status}` };

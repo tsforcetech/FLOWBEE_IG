@@ -92,3 +92,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--brand);border-co
   .side nav{flex-direction:row}.side-foot{margin:0 0 0 auto;flex-direction:row;align-items:center}
   main{padding:20px 16px}.stats{grid-template-columns:1fr 1fr 1fr}.sheet{grid-template-columns:1fr}.sheet-preview{display:none}
 }
+
+.pv-btns{display:flex;flex-direction:column;gap:6px;align-self:flex-end;width:85%}
+.pv-btn{background:#fff;border:1px solid var(--brand);color:var(--ink);text-align:center;padding:8px;border-radius:12px;font:600 13px var(--font)}

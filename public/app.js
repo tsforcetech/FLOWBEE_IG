@@ -40,7 +40,7 @@ function makeDemoStore() {
   const seed = () => ({
     signedIn: false, connected: true,
     automations: [{ id: 'a1', name: 'Free guide giveaway', trigger: 'comment', mediaId: '', keywords: ['guide', 'link'], matchType: 'contains',
-      dmMessage: "Hey {{name}}! 👋 Here's your free guide:", linkUrl: 'https://example.com/guide', publicReplies: ['Check your DMs! 📩'], enabled: true, stats: { triggered: 42, sent: 40 } }],
+      dmMessage: "Hey {{name}}! 👋 Here's your free guide:", buttons: [{ title: 'Get the guide', url: 'https://example.com/guide' }], publicReplies: ['Check your DMs! 📩'], enabled: true, stats: { triggered: 42, sent: 40 } }],
     logs: [
       { id: 'l1', type: 'comment', who: 'asha.k', automationName: 'Free guide giveaway', input: 'send me the guide pls', status: 'sent', createdAt: Date.now() - 6e4 * 5 },
       { id: 'l2', type: 'comment', who: 'rahul_m', automationName: 'Free guide giveaway', input: 'link', status: 'failed', error: 'User not found', createdAt: Date.now() - 6e4 * 90 },
@@ -88,6 +88,7 @@ function renderAutomations() {
         <div class="tags">
           <span class="tag">${a.trigger === 'dm' ? '✉️ Incoming DM' : '💬 Comment' + (a.mediaId ? ' · specific post' : ' · any post')}</span>
           ${(a.keywords || []).map((k) => `<span class="tag k">${esc(k)}</span>`).join('') || '<span class="tag">any text</span>'}
+          ${(a.buttons || []).length ? `<span class="tag">🔗 ${a.buttons.length} button${a.buttons.length > 1 ? 's' : ''}</span>` : ''}
           <span class="tag">${a.stats?.sent || 0} sent</span>
         </div>
       </div>
@@ -112,9 +113,14 @@ function route() {
 // ----- modal -----
 let trigger = 'comment';
 const form = () => $('#form');
+// "Title | https://url" per line -> [{title, url}] (max 3, http(s) only, title <= 20)
+const parseButtons = (s) => s.split('\n').map((l) => l.split('|').map((x) => x.trim()))
+  .filter(([t, u]) => t && /^https?:\/\/\S+$/i.test(u || '')).slice(0, 3).map(([title, url]) => ({ title: title.slice(0, 20), url }));
+
 function preview() {
   const f = form(), kw = f.keywords.value.split(',')[0].trim();
-  const msg = f.dmMessage.value.replace(/\{\{\s*name\s*\}\}/g, 'asha.k') + (f.linkUrl.value ? '\n\n' + f.linkUrl.value : '');
+  const msg = f.dmMessage.value.replace(/\{\{\s*name\s*\}\}/g, 'asha.k');
+  $('#pv-btns').innerHTML = parseButtons(f.buttons.value).map((b) => `<div class="pv-btn">${esc(b.title)}</div>`).join('');
   $('#pv-trigger').textContent = kw || (trigger === 'dm' ? 'Hi' : 'Nice post!');
   $('#pv-dm').textContent = msg;
   $('#pv-user').textContent = accounts[0]?.username || 'your_account';
@@ -139,7 +145,7 @@ async function submit(e) {
     name: f.name.value.trim(), trigger,
     mediaId: trigger === 'comment' ? f.mediaId.value.trim() : '',
     keywords: f.keywords.value.split(',').map((k) => k.trim()).filter(Boolean),
-    matchType: f.matchType.value, dmMessage: f.dmMessage.value.trim(), linkUrl: f.linkUrl.value.trim(),
+    matchType: f.matchType.value, dmMessage: f.dmMessage.value.trim(), buttons: parseButtons(f.buttons.value),
     publicReplies: trigger === 'comment' ? lines(f.publicReplies.value) : [],
     enabled: true,
   });
